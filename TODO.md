@@ -48,6 +48,9 @@ checks are reproducible from the archived snapshot with the documented scripts.
 
 ### 1.2 External review
 
+**Owner-owned.** The release is complete; sending and recording the review is the
+remaining human task.
+
 - [ ] Send one request to an execution/microstructure/model-risk reviewer.
 - [ ] Ask the specific questions:
   - Is the credal set defensible, or is it too wide/narrow?
@@ -63,14 +66,16 @@ checks are reproducible from the archived snapshot with the documented scripts.
 
 ### 1.3 Release v0.2.0
 
-- [ ] Freeze the working tree.
-- [ ] Tag `v0.2.0`.
-- [ ] Publish release notes with the decision, calibration, and bridge results,
+- [x] Freeze the working tree. **Project files frozen; unrelated untracked
+      tooling (`.serena/`) and a pre-existing thumbnail are excluded.**
+- [x] Tag `v0.2.0`.
+- [x] Publish release notes with the decision, calibration, and bridge results,
       the evidence tiers, and the known limitations.
-- [ ] Add the new topics: `decision-reliability`, `ambiguity`, `certification`,
+- [x] Add the new topics: `decision-reliability`, `ambiguity`, `certification`,
       `calibration`.
-- [ ] Verify the release assets download.
-- [ ] Update `PROJECT_STATE.md` with the release HEAD.
+- [x] Verify the release page and source archive. **No binary assets are
+      required; GitHub generates the source archive.**
+- [x] Update `PROJECT_STATE.md` with the release HEAD.
 
 ---
 
@@ -88,9 +93,9 @@ fails, the claim is demoted.
 
 ### 2.2 Real-data proxy sensitivity
 
-- [ ] Finish the mid/typical/close calibration on the 18-ETF panel. **Running.**
-- [ ] If the undercoverage is proxy-specific, demote C5/C6 in `CLAIMS.md`.
-- [ ] If it survives, add the proxy table to `REAL_DATA_DECISION_CHECK.md`.
+- [x] Finish the mid/typical/close calibration on the 18-ETF panel.
+- [x] The undercoverage survives all three proxies; retain C5/C6.
+- [x] Add the proxy table to `REAL_DATA_DECISION_CHECK.md`.
 
 ### 2.3 Shared decision-record adoption
 
@@ -118,16 +123,15 @@ fails, the claim is demoted.
 
 ## 4. Stop rules
 
-- [ ] No new features until the P0 release is done.
-- [ ] No new project until this repo is frozen.
-- [ ] No raw vendor data, weight CSVs, or derived position files in the repo.
-- [ ] No order-book realism claim without order-book data.
-- [ ] No live-trading or alpha claim.
-- [ ] If the calibration undercoverage does not survive a second proxy, report
-      that; do not tune the proxy.
+- [x] No new features until the P0 release is done.
+- [x] No new project until this repo is frozen.
+- [x] No raw vendor data, weight CSVs, or derived position files in the repo.
+- [x] No order-book realism claim without order-book data.
+- [x] No live-trading or alpha claim.
+- [x] The calibration undercoverage survives mid/typical/close; no proxy tuning.
 - [ ] If the bridge ranking flips on a second snapshot, report that; do not
-      choose the snapshot that preserves the story.
-- [ ] If a task exceeds its estimate by 50%, stop and reassess.
+      choose the snapshot that preserves the story. **No second snapshot yet.**
+- [x] If a task exceeds its estimate by 50%, stop and reassess.
 
 ---
 
@@ -140,9 +144,9 @@ fails, the claim is demoted.
 - [x] Tests, lint, demo green.
 - [x] README and claims match the evidence.
 - [x] Limitations and non-claims stated.
-- [ ] External reviewer recorded or documented attempt.
-- [ ] v0.2.0 tag/release.
-- [ ] Repo frozen.
+- [ ] External reviewer recorded or documented attempt. **Owner-owned.**
+- [x] v0.2.0 tag/release.
+- [x] Repo frozen.
 
 ---
 

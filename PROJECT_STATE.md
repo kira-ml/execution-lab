@@ -128,7 +128,14 @@ eight-gate conjunction.
 - **Verified v0.1.0 content HEAD:** `85a9449`
 - **v0.1.0 tag:** `v0.1.0`
 - **v0.1.0 release:** https://github.com/kira-ml/execution-lab/releases/tag/v0.1.0
-- **v0.2.0:** working tree; release pending external review and final checks.
+- **Verified v0.2.0 content HEAD:** `43dbe08` — `feat: decision-reliability edition (v0.2.0)`
+- **v0.2.0 tag:** `v0.2.0`
+- **v0.2.0 release:** https://github.com/kira-ml/execution-lab/releases/tag/v0.2.0
+- **CI at `43dbe08`:** green on Python 3.10, 3.11, and 3.12; lint passed; the
+  3.12 job ran the demo.
+- **Repository description:** implementation decision reliability for portfolio
+  execution: ambiguity-robust schedules, calibrated risk, and a RobustFolio
+  weight bridge.
 - **Topics:** `execution`, `market-impact`, `transaction-costs`,
   `decision-reliability`, `ambiguity`, `certification`, `calibration`,
   `portfolio-construction`, `quantitative-finance`, `reproducibility`.
@@ -149,7 +156,8 @@ synthetic demo data; the licensed real-data snapshot is not included.
 - [x] Tests pass; lint passes.
 - [x] One-command demo works from synthetic data.
 - [x] Limitations, claims, and data-licensing constraints stated.
-- [ ] One external reviewer recorded, or a documented attempt.
-- [ ] v0.2.0 release and tag.
+- [ ] One external reviewer recorded, or a documented attempt. **Owner-owned.**
+- [x] v0.2.0 release and tag.
 - [ ] Second-snapshot bridge (strongly desirable, not blocking).
-- [ ] Frozen; no endless polishing.
+- [x] Frozen; no endless polishing. **v0.2.0 frozen on 2026-11-29; only external
+  review remains.**

@@ -1,6 +1,6 @@
 # Execution Lab v0.2.0 — Decision Reliability Edition
 
-**Release date:** 2026-11-29 (release candidate; external review pending)
+**Release date:** 2026-11-29 (external review pending)
 **Tag:** `v0.2.0`
 **Previous:** `v0.1.0` (cost decomposition and sensitivity)
 
