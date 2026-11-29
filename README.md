@@ -143,9 +143,10 @@ timing_risk     = σ_bps · sqrt(x' M x),    M_ij = min(t_i, t_j)
 loss            = expected_cost + λ · q · timing_risk
 ```
 
-`q` is the risk multiplier: `1` for a standard-deviation penalty, `2.06` for a
-normal 95% CVaR, or the calibrated empirical multiplier. `λ` is a preference,
-not an estimate.
+`σ_bps = σ · 1e4`; all costs are in basis points of the parent notional. `q` is
+the risk multiplier: `1` for a standard-deviation penalty, `2.06` for a normal
+95% CVaR, or the calibrated empirical multiplier. `λ` is a preference, not an
+estimate.
 
 ### Decision rules
 
