@@ -1,139 +1,201 @@
-# Execution Lab — Implementation Decision Reliability
+# Execution Lab
+
+**Implementation decision reliability for portfolio execution.**
 
 [![ci](https://github.com/kira-ml/execution-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/kira-ml/execution-lab/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/kira-ml/execution-lab?label=release)](https://github.com/kira-ml/execution-lab/releases/tag/v0.2.0)
 
-**Status:** v0.2.0 — decision-reliability edition. Synthetic demo, local real-data
-calibration, and a bridge to RobustFolio. No live-trading claim.
+[Overview](#overview) · [Findings](#findings) · [Method](#method) · [Results](#results) · [Quickstart](#quickstart) · [Architecture](#architecture) · [Documentation](#documentation)
 
-**Part of:** the quantitative-investing portfolio
-[RobustFolio](https://github.com/kira-ml/robustfolio) → **Execution Lab** →
-Epistemic DRO. The three projects share one question: *is the decision
-trustworthy enough to act on?*
+**v0.2.0** · released 2026-11-29 · external review pending · research artifact, no live-trading claim.
 
-> **The decision this project supports:** given a target trade list and a
-> pre-declared menu of execution schedules, is the schedule choice justified
-> under the defensible range of cost models — and does the portfolio verdict
-> survive implementation?
+> **The question.** Given a target trade list and a pre-declared menu of execution
+> schedules, is the schedule choice justified across the defensible range of cost
+> models — and does the portfolio verdict survive implementation?
 
-This is not another transaction-cost calculator. A cost calculator returns a
-number. This lab returns a **decision record**: the schedule it recommends, the
-set of models in which that schedule is optimal, the worst-case regret of the
-choice, whether the choice clears a pre-declared certification tolerance, and
-what happens to the portfolio verdict when the rule is applied to real target
-weights.
+A cost calculator returns a number. Execution Lab returns a **decision record**:
+the schedule it recommends, the models in which that schedule is optimal, the
+worst-case regret of the choice, whether the choice clears a pre-declared
+certification tolerance, and what happens to a portfolio ranking when the rule is
+applied to actual target weights.
+
+This is a research artifact in the **Decision Reliability for Financial ML**
+portfolio, alongside [RobustFolio](https://github.com/kira-ml/robustfolio) and
+Epistemic DRO. It is not a live execution system and makes no alpha claim.
 
 ---
 
-## 1. Why this project exists
+## Overview
 
 A backtest that subtracts 10 bps assumes away the hardest part of implementation.
-The usual response is to build a more elaborate cost model. That response misses
-the decision problem: the cost parameters are not identified from daily data, so
-a more elaborate point estimate can create false confidence rather than reduce
-it.
+The usual response is a more elaborate cost model. That response misses the
+decision problem: the cost parameters are not identified from daily data, so a
+more precise point estimate can create false confidence rather than reduce it.
 
 Execution Lab treats the unidentified parameters as a **credal set** — a finite,
 declared set of defensible models — and asks whether the schedule choice survives
-it. The unit of analysis is the decision, not the cost estimate. That is the
-project's contribution to the portfolio's specialization, **Decision Reliability
-for Financial ML**:
+it. The unit of analysis is the decision, not the cost estimate.
 
-| Question | Where it is answered |
+| | |
 |---|---|
-| Is the execution decision identified? | The ambiguity set and the reversal map |
-| Is the risk model calibrated? | Temporal out-of-sample coverage |
-| Is the decision stable under its own inputs? | State-estimation fragility |
-| Does the portfolio verdict survive implementation? | The RobustFolio weight bridge |
-| Can a third party audit the decision? | A machine-readable decision record and claim card |
+| **Decision** | Which execution schedule, and does the portfolio verdict survive implementation? |
+| **Specialization** | Decision Reliability for Financial ML |
+| **Core method** | Credal set → loss matrix → minimax regret → certification gate → calibrated risk → portfolio bridge |
+| **Evidence** | Synthetic demo · 18-ETF local calibration · actual RobustFolio B1/B3/M2 bridge |
+| **Engineering** | 119 tests · Python 3.10–3.12 · CI · portable decision record |
+| **Boundary** | Research artifact; no live trading, no alpha claim, no order-book claim |
 
-Read as a specialization artifact, the lab demonstrates six capabilities that a
-model-risk or decision-validation role actually uses: **identification** (a
-declared credal set instead of a point estimate), **calibration** (temporal
-coverage and a calibrated tail multiplier), **uncertainty** (regret and a
-certification gate), **stress** (state, spread, order-size, and AUM), **audit**
-(a decision record and rebalancing record), and **communication** (a claim card
-with evidence tiers and falsifiers). It does not claim alpha, a production
-system, or a live execution path.
+### What it demonstrates
 
-The companion documents are [`docs/DECISION_RELIABILITY.md`](docs/DECISION_RELIABILITY.md)
-(the shared protocol) and [`docs/PORTFOLIO_LINK.md`](docs/PORTFOLIO_LINK.md)
-(how the three projects divide the problem).
+| Capability | Artifact |
+|---|---|
+| **Identification** | A declared credal set, a reversal map, and a dominant set — not a point `k` |
+| **Calibration** | Temporal coverage of raw normal, recalibrated normal, and split-conformal shortfall intervals |
+| **Uncertainty** | Worst-case regret and a certification gate at a declared tolerance |
+| **Stress** | Order size, AUM, spread multiplier, risk aversion, and ±20% state error |
+| **Audit** | `decision_record.json`, per-rebalance records, and a manifest with the panel hash |
+| **Communication** | A claim/evidence/limitation card with explicit evidence tiers and falsifiers |
 
----
+### What it is not
 
-## 2. What it does
-
-1. **Decomposes cost** into half-spread, commission, square-root impact, and
-   timing risk, with the accounting identities tested.
-2. **Audits the schedule decision** over a pre-declared menu of immediate, TWAP,
-   VWAP, and POV schedules. It reports the point-optimal schedule, the minimax
-   schedule, the minimax-regret schedule, the dominant set, and a certification
-   label at a declared tolerance.
-3. **Calibrates the risk model out of sample.** It compares the raw normal
-   timing-risk interval, a recalibrated normal interval, and a split-conformal
-   interval against realised VWAP shortfalls on a later window. The calibrated
-   tail multiplier feeds back into the decision.
-4. **Audits a target-weight history.** It consumes a RobustFolio-style
-   `date × ticker` weight file, builds the trade list, prices every child order
-   under several execution rules, and reports whether the portfolio ranking
-   survives the implementation decision.
+- Not a live trading system, order router, or brokerage connection.
+- Not a fill simulator; daily OHLCV cannot identify intraday impact.
+- Not an alpha claim or a production execution engine.
+- Not a re-run of RobustFolio's eight-gate conjunction; the bridge is an
+  implementation audit of the shared object.
 
 ---
 
-## 3. Quickstart
+## Findings
 
-```bash
-pip install -e .
-execution-lab demo --out results/demo
-```
+Three results define the project. Each is conditional on the declared model set,
+the data tier, and the stated tolerance.
 
-Then open `results/demo/report.md`. The demo writes:
+| Finding | Evidence | Why it matters |
+|---|---|---|
+| **The point-optimal schedule is not certified at a tight tolerance.** | 10%-of-ADV VNQ on the synthetic panel: `vwap_5d` is point-optimal and minimax-regret, but **AMBIGUOUS at 1 bp**, with **8.07 bps** worst-case regret over 25 models. | A point-optimal schedule can be a near-tie at the model boundary. The label makes the ambiguity visible instead of hiding it in a point estimate. |
+| **The raw normal risk price undercovers on real data.** | 18-ETF licensed panel: nominal 90% coverage is **84.8%** (mid), **83.4%** (typical), **79.7%** (close). The empirical 95% CVaR multiplier is **2.40–2.82**, against the normal 2.06. | The schedule decision uses the risk term. If the multiplier is assumed normal, the decision inherits a false risk price. |
+| **The cost level is the binding error, not the ranking, in this bridge sample.** | Actual RobustFolio B1/B3/M2 weights, 168 rebalances: the ranking B1 < B3 < M2 is stable under every rule, while the naive 10 bps assumption understates B3/M2 cost drag by **2.1–2.3×** and B1 by **2.6×**. | A portfolio verdict can be directionally right and off by a factor of two in magnitude. The bridge makes the implementation margin explicit. |
 
-- `decision_audit.csv` — point, minimax, minimax-regret, and certification by
-  ambiguity set;
-- `decision_sizes.csv` — the same asset at 1%–30% of ADV;
-- `decision_frontier.csv` — certification across risk preferences;
-- `decision_state_sensitivity.csv` — the decision under ±20% state error;
-- `risk_coverage.csv` / `risk_proxy_sensitivity.csv` /
-  `risk_split_sensitivity.csv` — out-of-sample calibration;
-- `implementation_audit.csv` / `implementation_records.csv` — the bridge;
-- the original cost, ranking, `k`, and capacity tables;
-- figures and a `manifest.json` with the panel hash and every parameter.
+### Research contribution
 
-Audit one order:
-
-```bash
-execution-lab decide --ticker VNQ --shares 250000 --price 90 \
-  --adv 2000000 --sigma 0.014 --spread-bps 6 \
-  --ambiguity base --certification-bps 1 --table
-```
-
-Calibrate the risk model:
-
-```bash
-execution-lab calibrate-risk --panel data/demo/etf_daily.csv --horizons 1 3 5
-```
-
-Audit a target-weight history:
-
-```bash
-execution-lab audit-weights --panel data/demo/etf_daily.csv \
-  --weights examples/weight_history.csv --aum 250000000 \
-  --rules fixed_10bps,point,minimax_regret,certified
-```
-
-The package still exposes the v0.1.0 commands (`simulate`, `sensitivity`,
-`rank`, `calibrate`) unchanged.
+1. **A decision-first execution audit.** The unidentified cost parameters are a
+   declared credal set, not a point estimate. The output is a minimax-regret
+   schedule, a dominant set, and a certification label at an explicit tolerance.
+2. **A calibrated risk price.** The normal timing-risk multiplier is tested on a
+   later window against realised shortfalls, compared with a conformal interval,
+   and replaced by an empirical 95% CVaR multiplier in the decision.
+3. **An implementation bridge.** Actual portfolio target weights are priced under
+   several execution rules, separating *ranking stability* from *cost-level
+   error*. A portfolio can be directionally right and 2× wrong in magnitude.
+4. **A portable decision record.** The audit emits a small shared schema — action
+   set, rule, ambiguity set, gate, tolerance, status, regret, evidence tier,
+   falsifier, manifest — that the other portfolio projects can adopt.
 
 ---
 
-## 4. Headline results
+## Decision flow
 
-### 4.1 Synthetic decision audit
+```mermaid
+flowchart LR
+    subgraph Inputs
+        M[Market state]
+        A[Schedule menu]
+        W[Target weights]
+    end
+    subgraph Audit[Execution decision audit]
+        T[Credal set Θ]
+        L[Loss matrix L a θ]
+        R[Decision rules]
+        G{Certification gate}
+    end
+    M --> L
+    A --> L
+    T --> L
+    L --> R
+    R --> G
+    G -->|max regret ≤ τ| C[CERTIFIED]
+    G -->|max regret > τ| U[AMBIGUOUS]
+    W --> B[Implementation bridge]
+    R --> B
+    B --> V[Does the portfolio verdict survive?]
+```
 
-These are **synthetic-data results**. They demonstrate the method; they are not
-evidence about real ETFs. The order is 10% of ADV in the least-liquid demo asset
-(VNQ), priced with `k = 0.5`, a 6.96 bp spread proxy, and risk aversion 0.05.
+The audit is a map from a market state and a trade list to an action, a regret
+bound, and a status. The bridge applies the same map to every child order in a
+portfolio rebalance.
+
+---
+
+## Method
+
+For a parent order with `Q` shares, price `P`, daily volatility `σ`, average
+daily volume `V`, and quoted spread `s`, a schedule is a vector of slice
+fractions `x`, volume shares `v`, and times `t`. Under a cost model
+`θ = (k, spread multiplier, exponent)`:
+
+```text
+participation_i = Q · x_i / (V · v_i)
+impact_i        = k · σ_bps · participation_i^exponent
+expected_cost   = s(θ)/2 + commission + Σ x_i · impact_i
+timing_risk     = σ_bps · sqrt(x' M x),    M_ij = min(t_i, t_j)
+loss            = expected_cost + λ · q · timing_risk
+```
+
+`q` is the risk multiplier: `1` for a standard-deviation penalty, `2.06` for a
+normal 95% CVaR, or the calibrated empirical multiplier. `λ` is a preference,
+not an estimate.
+
+### Decision rules
+
+| Rule | Objective | Role |
+|---|---|---|
+| **Point** | `argmin_a L(a, θ̂)` at the reference model | The answer most analyses would give; a comparator, not the recommendation |
+| **Minimax** | `argmin_a max_θ L(a, θ)` | Worst-case loss; conservative, insensitive to the shape of the model set |
+| **Minimax regret** | `argmin_a max_θ [L(a, θ) − min_b L(b, θ)]` | Default robust rule; scale-free and measured in the decision's units |
+| **Dominant set** | Schedules optimal in every model | The strongest claim; often empty |
+| **Certification** | `max regret ≤ τ` at the declared tolerance | The gate; `CERTIFIED` or `AMBIGUOUS` |
+
+The recommended schedule is the dominant schedule if one exists; otherwise it is
+the minimax-regret schedule. The certification label is **not** a claim that the
+schedule is best in the true model. It is a conditional claim: if the true model
+is in the declared set, the true regret is at most the tolerance. The credibility
+of the statement is the credibility of the set.
+
+### Risk calibration
+
+The timing-risk model is tested on a later window using realised daily-VWAP
+shortfalls. Three intervals are compared:
+
+- the **raw normal** claim (`q = 1.645` at 90%);
+- a **recalibrated normal** with location and scale estimated on the calibration
+  window;
+- a **split-conformal** band on the absolute centred residual.
+
+Coverage is measured on dates the calibration did not see. The empirical 95%
+CVaR multiplier feeds back into the loss. The expected-cost model remains
+unidentified; the calibration tests the **risk scale**, not the mean impact.
+
+### Portfolio bridge
+
+The bridge consumes a `date × ticker` target-weight history, builds the trade
+list, and prices every child order under fixed 10 bps, immediate, VWAP, point,
+minimax-regret, and certified rules. It reports net Sharpe, cost drag, turnover,
+certification share, and worst-case regret. The real-data bridge uses an
+**expanding-window** CVaR multiplier: each rebalance sees only shortfalls that
+were observable before it.
+
+Full equations, point-in-time rules, and falsifiers: [`docs/METHOD.md`](docs/METHOD.md).
+Decision protocol: [`docs/DECISION_RELIABILITY.md`](docs/DECISION_RELIABILITY.md).
+
+---
+
+## Results
+
+### Synthetic decision audit
+
+**Tier: demonstration.** The order is 10% of ADV in the least-liquid demo asset
+(VNQ), with `k = 0.5`, a 6.96 bp spread proxy, and risk aversion 0.05.
 
 | Ambiguity set | Models | Point-optimal | Minimax-regret | Certification at 1 bp | Worst-case regret |
 |---|---:|---|---|---|---:|
@@ -141,11 +203,10 @@ evidence about real ETFs. The order is 10% of ADV in the least-liquid demo asset
 | base | 25 | vwap_5d | vwap_5d | AMBIGUOUS | 8.07 bps |
 | stress | 50 | vwap_5d | vwap_5d | AMBIGUOUS | 9.70 bps |
 
-The point-optimal schedule is not stable across order size: it is **immediate**
-at 1%–5% of ADV, **vwap_5d** at 10%–20%, and **pov_5pct** at 30%. The
+The point-optimal schedule is not stable across order size: **immediate** at
+1%–5% of ADV, **vwap_5d** at 10%–20%, and **pov_5pct** at 30%. The
 minimax-regret choice moves from **vwap_3d** to **vwap_5d**. Every size is
-ambiguous at a 1 bp tolerance. That is the decision-reliability result: the
-schedule is not identified by the data, and the certification label says so.
+ambiguous at a 1 bp tolerance.
 
 ![Where the optimal schedule changes](docs/figures/fig_decision_map.png)
 
@@ -153,21 +214,19 @@ The risk measure is also decision-relevant. Replacing the standard-deviation
 penalty with the calibrated 95% CVaR multiplier (2.28 on the synthetic panel)
 changes the point-optimal schedule from **vwap_5d** to **immediate**, the
 minimax-regret schedule to **vwap_3d**, and raises the point-optimal worst-case
-regret from 8.07 to 34.82 bps, against 17.19 bps for the recommended schedule.
-The choice of risk price is not a cosmetic assumption.
+regret from 8.07 to **34.82 bps**, against **17.19 bps** for the recommended
+schedule. The choice of risk price is not cosmetic.
 
 Perturbing the market-state inputs (sigma, ADV, spread) by ±20% does not change
 the recommended schedule in this sample, but it never produces a certification
 at 1 bp; the worst-case regret rises to about 10 bps. The recommendation is
 stable; its certification is not.
 
-### 4.2 Real-data risk calibration
+### Real-data risk calibration
 
-The local check uses the owner's licensed 18-ETF daily snapshot from RobustFolio.
-It is **not** the public reproduction path and the raw data are not
-redistributed. The risk calibration covers 2007–2026; the weight audit covers
-2012–2026. Realised VWAP shortfalls are computed on a later window that the
-calibration does not see.
+**Tier: local validation.** The 18-ETF licensed snapshot from RobustFolio,
+2007–2026; the risk calibration and weight audit are aggregate-only. The raw
+data are not redistributed.
 
 | Interval | Nominal 90% | Nominal 95% | 90% width |
 |---|---:|---:|---:|
@@ -176,32 +235,28 @@ calibration does not see.
 | split conformal | 89.1% | 94.2% | 330.9 bps |
 
 The raw normal multiplier undercovers by 5.2 percentage points at 90% and 5.0
-points at 95%. The standardised residuals have a standard deviation of 1.25,
-skew −0.55, and excess kurtosis 4.26. The undercoverage survives all three
-execution-price proxies: raw normal 90% coverage is **84.8%** (mid), **83.4%**
-(typical), and **79.7%** (close); the empirical 95% CVaR multiplier is
-**2.40–2.82**, against the normal 2.06. That is a material miscalibration in the
-quantity the schedule decision uses, and it is the reason the decision layer can
-use a calibrated multiplier rather than the normal one.
+points at 95%. The standardised residuals have SD 1.25, skew −0.55, and excess
+kurtosis 4.26. The undercoverage survives all three execution-price proxies:
 
-The result is still conditional on the daily proxy. On the synthetic panel, the
-raw normal interval covers 90.6% under a mid-price proxy but only 77.9% under a
-close-price proxy. The real-data conclusion is stated with the proxy range
-attached: *the normal tail multiplier is not supported; the empirical multiplier
-is larger under every proxy tested; the size of the correction depends on the
-proxy.*
+| Proxy | Raw normal 90% | Recalibrated normal 90% | Conformal 90% | Empirical 95% CVaR |
+|---|---:|---:|---:|---:|
+| mid | 84.8% | 90.8% | 89.1% | 2.40 |
+| typical | 83.4% | 90.8% | 89.3% | 2.51 |
+| close | 79.7% | 91.1% | 89.7% | 2.82 |
+
+The normal 95% multiplier is 2.06. The empirical multiplier is larger under every
+proxy tested; the size of the correction is proxy-dependent. That is the reason
+the decision layer can use a calibrated multiplier instead of the normal one.
 
 ![Real-data risk coverage](docs/figures/fig_risk_coverage_real.png)
 
-### 4.3 RobustFolio bridge
+### RobustFolio bridge
 
-The bridge consumes the actual RobustFolio weight paths for B1, B3, and M2
-(168 monthly rebalances, corrected eligibility lag, 18 ETFs), prices every child
-order, and compares four execution rules. The audit uses an **expanding-window**
-CVaR multiplier: at each rebalance, the multiplier is computed only from
-shortfalls observable before that date, with a 10-day publication lag. Results are
-aggregate-only; the weight paths are derived from the licensed snapshot and are
-not redistributed.
+**Tier: bridge.** Actual B1 (equal weight), B3 (sample MVO), and M2 (no-views
+Black–Litterman) weight paths: 168 monthly rebalances, 18 ETFs, corrected
+eligibility lag, 250M AUM. The audit uses an expanding-window CVaR multiplier.
+The weight paths are derived from the licensed snapshot and are not
+redistributed.
 
 | Method | Rule | Net Sharpe | Annual cost drag |
 |---|---|---:|---:|
@@ -215,96 +270,139 @@ not redistributed.
 Two findings matter:
 
 1. **The naive 10 bps assumption is not conservative.** It understates the cost
-   drag by about 2.1–2.3× for the turnover-heavy B3 and M2 books and by 2.6× for B1.
-   The net Sharpe falls by 0.023–0.027 for B3/M2 and by 0.006 for B1.
-2. **The portfolio ranking survives the execution rule.** B1 < B3 < M2 under
-   every rule tested, including immediate and VWAP. The schedule decision is not
-   the binding constraint for the ranking; the cost *level* is. The M2−B3 gap in
-   this bridge is 0.101 under the naive rule and 0.104 under the recommended
-   rule, both below RobustFolio's 0.20 materiality bar. The bridge does not
-   re-run RobustFolio's full eight-gate conjunction; it shows that the
-   implementation layer changes the absolute performance and not the ordering in
-   this sample.
+   drag by about **2.1–2.3×** for the turnover-heavy B3 and M2 books and by
+   **2.6×** for B1. Net Sharpe falls by 0.023–0.027 for B3/M2 and by 0.006 for B1.
+2. **The portfolio ranking survives the execution rule in this bridge sample.**
+   B1 < B3 < M2 under every rule tested, including immediate and VWAP. The
+   schedule decision is not the binding constraint for the ranking in this sample;
+   the cost **level** is. The M2−B3 gap is 0.101 under the naive rule and 0.104
+   under the recommended rule, both below RobustFolio's 0.20 materiality bar in
+   this bridge. The bridge does not re-run RobustFolio's full gate.
 
-The bridge is a demonstration on two projects' shared object, not a replacement
-for RobustFolio's evaluation. Its value is that it makes the implementation
-margin visible: a portfolio verdict can be directionally stable while its
-magnitude is off by a factor of two.
+The recommended rule certifies **92–97%** of child orders at a 1 bp tolerance;
+the p95 worst-case regret is **15–17 bps**. Most orders are small and easy; the
+tail is not, and the mean hides it.
 
----
+The bridge is a demonstration on the shared object, not a replacement for the
+portfolio evaluation. Its value is that it makes the implementation margin
+visible: a portfolio verdict can be directionally stable while its magnitude is
+off by a factor of two.
 
-## 5. Method in one screen
+### Evidence tiers
 
-For a parent order with shares `Q`, price `P`, daily volatility `σ`, average
-daily volume `V`, and quoted spread `s`, a schedule is a vector of slice
-fractions `x`, volume shares `v`, and times `t`. Under a cost model `θ = (k,
-spread multiplier, exponent)`:
+| Tier | What it means | What it supports |
+|---|---|---|
+| **Demonstration** | Synthetic panel, fixed seed, method illustration | The method works; the numbers are not empirical. |
+| **Local validation** | Licensed snapshot, aggregate results, fixed split | A conditional statement about this sample and proxy. |
+| **Bridge** | Actual weight paths from another project, aggregate results | A conditional statement about the implementation margin. |
+| **Confirmatory** | Pre-registered rule, blind sample | Not claimed. |
 
-```
-participation_i = Q · x_i / (V · v_i)
-impact_i        = k · σ_bps · participation_i^exponent
-expected_cost   = s(θ)/2 + commission + Σ x_i impact_i
-timing_risk     = σ_bps · sqrt(x' M x),   M_ij = min(t_i, t_j)
-loss            = expected_cost + λ · q · timing_risk
-```
-
-`q` is the risk multiplier: `1` for a standard-deviation penalty, `2.06` for a
-normal 95% CVaR, or the calibrated empirical multiplier. `λ` is a preference,
-not an estimate.
-
-The audit computes the loss for every schedule and every model in the declared
-set, then reports:
-
-- **point**: the schedule with the lowest loss at the reference model;
-- **minimax**: the schedule with the lowest worst-case loss;
-- **minimax regret**: the schedule with the lowest worst-case
-  `loss(s,θ) − min_s' loss(s',θ)`;
-- **dominant set**: schedules that are optimal in every model;
-- **certification**: `CERTIFIED` if the recommended schedule's worst-case regret
-  is at most the declared tolerance, otherwise `AMBIGUOUS`.
-
-The recommended schedule is the dominant schedule if one exists; otherwise it is
-the minimax-regret schedule. The certification label is not a claim that the
-schedule is best in the true model. It is a claim that the decision is robust
-enough, at the declared tolerance, over the declared set.
-
-The calibration uses a chronological split of realised daily-VWAP shortfalls.
-The normal interval is the model's location-scale form with a scale estimated on
-the calibration window; the conformal interval is a split-conformal band on the
-absolute centred residual. Coverage is measured on the later window. The
-expected-cost model remains unidentified; the calibration tests the **risk**
-component only.
-
-The full equations, point-in-time rules, and falsifiers are in
-[`docs/METHOD.md`](docs/METHOD.md). The decision protocol is in
-[`docs/DECISION_RELIABILITY.md`](docs/DECISION_RELIABILITY.md).
+A number without a tier is not a claim. The full claim card is
+[`docs/CLAIMS.md`](docs/CLAIMS.md).
 
 ---
 
-## 6. What changed from v0.1.0
+## Decision record
 
-v0.1.0 was a cost decomposition and sensitivity lab. It answered "what does a
-10 bps assumption hide?" v0.2.0 adds the decision layer:
+The audit emits a portable record that the other portfolio projects can adopt:
 
-- a finite ambiguity set over `k`, spread, and impact exponent;
-- point, minimax, minimax-regret, and dominant-set rules;
-- a certification gate with an explicit tolerance;
-- state-estimation fragility;
-- out-of-sample calibration of the timing-risk model;
-- a calibrated CVaR multiplier that feeds back into the decision;
-- a bridge that consumes actual RobustFolio weights;
-- a claim/evidence/limitation card.
+```json
+{
+  "project": "execution-lab",
+  "decision_id": "demo-VNQ",
+  "as_of": "2024-12-30",
+  "action_set": ["immediate", "twap_1d", "vwap_1d", "twap_3d", "vwap_3d", "twap_5d", "vwap_5d", "pov_5pct"],
+  "chosen_action": "vwap_5d",
+  "decision_rule": "minimax_regret",
+  "loss_units": "bps_of_notional",
+  "ambiguity_set": "base_25_models",
+  "gate": "worst_case_regret<=tolerance",
+  "tolerance": 1.0,
+  "status": "AMBIGUOUS",
+  "worst_case_regret": 8.07,
+  "evidence_tier": "demonstration",
+  "falsifier": "A declared model set in which the recommended schedule is dominated by another schedule with lower worst-case regret.",
+  "manifest_hash": "2d232864f1f92561"
+}
+```
 
-The original cost tables, schedule comparisons, ranking sensitivity, `k`
-break-evens, and capacity stress are preserved.
+The record is the audit contract: action set, rule, ambiguity set, gate,
+tolerance, status, regret, evidence tier, falsifier, and manifest. The example is
+abridged; the artifact carries full precision. The schema is documented in
+[`docs/PORTFOLIO_LINK.md`](docs/PORTFOLIO_LINK.md).
 
 ---
 
-## 7. Repository layout
+## Quickstart
 
+```bash
+pip install -e .
+execution-lab demo --out results/demo
 ```
+
+Open `results/demo/report.md`. The demo writes the decision audit, order-size
+map, preference and tolerance frontiers, state sensitivity, risk calibration,
+bridge summaries, figures, manifest, and decision record.
+
+| Command | What it does |
+|---|---|
+| `execution-lab decide ...` | Audits one order under a declared ambiguity set |
+| `execution-lab calibrate-risk --panel ...` | Tests the timing-risk scale on a later window |
+| `execution-lab audit-weights --panel ... --weights ...` | Prices a target-weight history under several execution rules |
+| `execution-lab simulate` / `sensitivity` / `rank` / `calibrate` | The v0.1.0 cost engine, unchanged |
+
+Audit one order:
+
+```bash
+execution-lab decide --ticker VNQ --shares 250000 --price 90 \
+  --adv 2000000 --sigma 0.014 --spread-bps 6 \
+  --ambiguity base --certification-bps 1 --table
+```
+
+Audit a target-weight history:
+
+```bash
+execution-lab audit-weights --panel data/demo/etf_daily.csv \
+  --weights examples/weight_history.csv --aum 250000000 \
+  --rules fixed_10bps,point,minimax_regret,certified
+```
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TD
+    D[Panel / point-in-time market state] --> S[Cost simulator]
+    S --> L[Loss matrix over schedules × models]
+    A[Credal set] --> L
+    L --> R[Decision audit]
+    R --> G[Certification gate]
+    R --> DR[Decision record]
+    W[Target weights] --> B[Bridge]
+    R --> B
+    B --> I[Implementation audit]
+    S --> P[Portfolio backtest]
+    P --> B
+```
+
+| Module | Responsibility |
+|---|---|
+| `data.py` | Panel validation, synthetic generator, point-in-time market state |
+| `costs.py` / `schedules.py` / `simulator.py` | Cost primitives, immediate/TWAP/VWAP/POV schedules, decomposition and timing risk |
+| `ambiguity.py` | Credal set, loss matrix, point/minimax/minimax-regret/dominance rules, certification |
+| `risk_calibration.py` | Realised shortfalls, normal vs conformal coverage, empirical tail multiplier |
+| `bridge.py` | Target weights → trade list → implementation audit |
+| `decision_record.py` | Portable decision-record schema |
+| `portfolio.py` | Weight construction, backtest, cost models, ranking |
+| `demo.py` / `cli.py` / `report.py` | One-command experiment, command line, tables and figures |
+
+<details>
+<summary>Full repository layout</summary>
+
+```text
 data/demo/etf_daily.csv          synthetic demo panel (checked in)
-examples/target_weights.csv      target-weight schema example
+examples/weight_history.csv      three-rebalance weight history for the bridge
 src/execution_lab/
   data.py                        panel validation, synthetic generator, state
   costs.py                       spread, commission, impact primitives
@@ -313,6 +411,7 @@ src/execution_lab/
   ambiguity.py                   credal set, loss table, decision rules, gate
   risk_calibration.py            realised shortfall and conformal coverage
   bridge.py                      target weights -> trades -> implementation audit
+  decision_record.py             portable decision record
   portfolio.py                   weights, backtest, cost models, ranking
   calibration.py                 implied k and break-even analysis
   report.py                      tables, figures, Markdown
@@ -321,12 +420,14 @@ src/execution_lab/
 scripts/                         data generation and local real-data runners
 tests/                           unit, integration, and leakage tests
 docs/                            method, limitations, decisions, claims, links
-paper/                           one-page brief
+paper/                           two-page brief
 ```
+
+</details>
 
 ---
 
-## 8. Data
+## Data and scope
 
 - **Demo:** synthetic, deterministic, seed `20261108`, six stylised ETF
   archetypes, 2018-01-02 to 2024-12-30. No vendor data.
@@ -341,11 +442,11 @@ See [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md).
 
 ---
 
-## 9. Tests and CI
+## Tests and CI
 
 ```bash
-python -m pytest
-python -m ruff check .
+python -m pytest        # 119 tests
+python -m ruff check .  # lint
 ```
 
 The suite covers data validation, point-in-time state, impact monotonicity,
@@ -356,47 +457,58 @@ Actions runs the suite and the demo on Python 3.10–3.12.
 
 ---
 
-## 10. Limitations
+## Limitations
 
-- **The ambiguity set is a judgment, not a confidence set.** It is a finite list
-  of defensible models with no probability law. The certification label is
-  conditional on that list and on the tolerance.
-- **The risk calibration is a proxy test.** It validates the timing-risk scale
-  against a daily execution-price proxy, not against realised fills. The expected
-  cost and impact remain unidentified.
-- **The bridge is a demonstration.** It audits B1/B3/M2 weight paths on one
-  licensed snapshot; it does not re-run RobustFolio's full gate.
-- **No order-book realism.** Daily OHLCV cannot see queue position, intraday
-  volume bursts, or the path of the price during execution.
-- **No live-trading claim.** There is no routing, brokerage connection, or alpha
-  claim.
+| Limitation | Consequence |
+|---|---|
+| **The ambiguity set is a judgment, not a confidence set.** | It is a finite list of defensible models with no probability law. The certification label is conditional on that list and the tolerance. |
+| **The risk calibration is a daily-proxy test.** | It validates the timing-risk scale against a daily execution-price proxy, not against realised fills. The expected cost and impact remain unidentified. |
+| **The bridge is one snapshot.** | It audits B1/B3/M2 on one licensed panel; it does not re-run RobustFolio's full gate or establish a universal ranking. |
+| **No order-book realism.** | Daily OHLCV cannot see queue position, intraday volume bursts, or the path of the price during execution. |
+| **No live-trading claim.** | There is no routing, brokerage connection, or alpha claim. |
 
 The full list is in [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md).
 
----
-
-## 11. Non-goals
-
-- No live trading, order routing, or brokerage connection.
-- No claim of tradable alpha or production execution.
-- No order-book claims without order-book data.
-- No reinforcement learning, deep learning, or LLM for its own sake.
-- No trading platform.
+**Non-goals:** live trading, order routing, brokerage integration, order-book
+claims without order-book data, reinforcement learning or deep learning for its
+own sake, and a trading platform.
 
 ---
 
-## 12. Links
+## Documentation
 
-- [Decision reliability protocol](docs/DECISION_RELIABILITY.md)
-- [Portfolio link](docs/PORTFOLIO_LINK.md)
-- [Method](docs/METHOD.md)
-- [Limitations](docs/LIMITATIONS.md)
-- [Framing and mental models](docs/FRAMING.md)
-- [Claims and evidence](docs/CLAIMS.md)
-- [Real-data decision check](docs/REAL_DATA_DECISION_CHECK.md)
-- [Decisions and pre-mortem](docs/DECISIONS.md)
-- [Results](docs/RESULTS.md)
-- [Charter](CHARTER.md)
-- [RobustFolio](https://github.com/kira-ml/robustfolio)
+| Document | What it answers |
+|---|---|
+| [`docs/DECISION_RELIABILITY.md`](docs/DECISION_RELIABILITY.md) | The shared decision protocol and the five questions |
+| [`docs/PORTFOLIO_LINK.md`](docs/PORTFOLIO_LINK.md) | How RobustFolio, Execution Lab, and Epistemic DRO divide the problem |
+| [`docs/METHOD.md`](docs/METHOD.md) | Equations, point-in-time rules, calibration, bridge |
+| [`docs/CLAIMS.md`](docs/CLAIMS.md) | Claim/evidence/limitation card with evidence tiers |
+| [`docs/REAL_DATA_DECISION_CHECK.md`](docs/REAL_DATA_DECISION_CHECK.md) | The 18-ETF calibration and RobustFolio bridge |
+| [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) | The full limitation and counter-metric list |
+| [`docs/FRAMING.md`](docs/FRAMING.md) | The 12-model reasoning frame and failure vectors |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Decision log, pre-mortem, and design choices |
+| [`docs/RESULTS.md`](docs/RESULTS.md) | The committed synthetic demo report |
+| [`paper/execution-lab-brief.md`](paper/execution-lab-brief.md) | Two-page research brief |
+
+---
+
+## Citation
+
+```bibtex
+@software{talingting_execution_lab_2026,
+  author  = {Talingting, Ken Ira Lacson},
+  title   = {Execution Lab: Implementation Decision Reliability},
+  year    = {2026},
+  version = {0.2.0},
+  url     = {https://github.com/kira-ml/execution-lab}
+}
+```
+
+See [`CITATION.cff`](CITATION.cff) for the full metadata.
+
+**Related projects:** [RobustFolio](https://github.com/kira-ml/robustfolio) ·
+Epistemic DRO (portfolio uncertainty and gate reliability).
+
+---
 
 *Not investment advice. No alpha claim. No live deployment.*
