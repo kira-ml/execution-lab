@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "execution-lab"
-version = "0.1.0"
-description = "Transparent execution-cost and market-impact laboratory for ETF portfolios"
+version = "0.2.0"
+description = "Implementation decision reliability for portfolio execution: ambiguity-robust schedules, calibrated risk, and a weight-path bridge"
 requires-python = ">=3.10"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -15,6 +15,10 @@ keywords = [
     "execution",
     "market impact",
     "transaction costs",
+    "decision reliability",
+    "ambiguity",
+    "certification",
+    "calibration",
     "portfolio construction",
     "reproducibility",
 ]

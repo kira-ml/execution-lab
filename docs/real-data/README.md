@@ -1,32 +1,45 @@
 # Real-Data Aggregate Artefacts
 
-These files are **aggregate** outputs from a local run on the owner's licensed
-Yahoo Finance ETF snapshot. The raw snapshot is not included and is not
-redistributed.
+These files are **aggregate** outputs from local runs on the owner's licensed
+Yahoo Finance ETF snapshot. The raw snapshot, the shortfall rows, and the derived
+weight CSVs are not included and are not redistributed.
 
-- **Source:** 12 US ETFs (SPY, EFA, EEM, TLT, IEF, GLD, HYG, VNQ, LQD, IWM, MDY,
-  AGG) from the sibling `robustfolio` snapshot. The universe overlaps the
-  Robustfolio US ETF universe; equal weight is one of its published baselines,
-  reconstructed here from prices. The actual Robustfolio walk-forward weights
-  are not exported by that project; the target-weight loader is ready for them.
-- **Window:** 2013-01-31 to 2026-09-29.
-- **AUM:** $250M for the ranking table; capacity stress from $25M to $50B.
-- **Generator:** `scripts/run_real_data.py`.
-- **Full narrative:** [`../REAL_DATA_CHECK.md`](../REAL_DATA_CHECK.md).
+There are two generations:
 
-## Headline
+- **v0.2.0 decision check:** 18 ETFs, the actual RobustFolio B1/B3/M2 weight
+  paths, and the execution-risk calibration. See
+  [`../REAL_DATA_DECISION_CHECK.md`](../REAL_DATA_DECISION_CHECK.md).
+- **v0.1.0 ranking check:** 12 ETFs, reconstructed strategies, spread and
+  capacity sensitivity. See [`../REAL_DATA_CHECK.md`](../REAL_DATA_CHECK.md).
 
-The ranking changes at the base spread proxy: equal weight overtakes momentum
-once spread and impact are charged. The change is **not robust**: at 0.5× the
-Corwin-Schultz proxy, momentum's net Sharpe (0.429) is above equal weight
-(0.411), and at 0.75× the two are effectively tied. The robust finding is
-momentum's implementation fragility, not a reliable rank flip. The VNQ
-Corwin-Schultz half-spread proxy is about 20 bps, but it is a proxy, not a
-quote. Momentum's break-even `k` against zero Sharpe is 5.38; its net Sharpe
-crosses zero around $28.8B AUM in this sample (linear interpolation, not a
-capacity forecast).
+## v0.2.0 headline
 
-## Files
+The raw normal timing-risk interval undercovers on every execution-price proxy:
+84.8% at nominal 90% (mid), 83.4% (typical), 79.7% (close). The empirical 95%
+CVaR multiplier is 2.40–2.82 against the normal 2.06. On the actual RobustFolio
+B1/B3/M2 weight paths, the B1 < B3 < M2 ranking is stable across execution rules,
+while the naive 10 bps assumption understates the B3/M2 cost drag by about 2.1×
+and the B1 drag by about 2.6×.
+
+## v0.2.0 files
+
+| File | Contents |
+|---|---|
+| `risk_coverage.csv` | raw normal, recalibrated normal, and conformal coverage/width by nominal level (mid proxy) |
+| `risk_coverage_by_regime.csv` | 90% coverage by predicted-volatility regime |
+| `risk_proxy_sensitivity.csv` | the same summary under mid, typical, and close proxies |
+| `risk_calibration_summary.json` | pooled residual shape, coverage, and CVaR multiplier (mid proxy) |
+| `robustfolio_bridge_summaries.csv` | method × execution rule net Sharpe, cost drag, turnover |
+| `robustfolio_bridge_certification.csv` | certified share and regret tail by method |
+| `robustfolio_bridge_records.csv` | per-rebalance cost, schedule, and certification record |
+
+Generators:
+
+- `scripts/run_real_data_calibration.py`
+- `scripts/export_robustfolio_weights.py` (requires the RobustFolio environment)
+- `scripts/run_robustfolio_bridge.py`
+
+## v0.1.0 files
 
 | File | Contents |
 |---|---|
@@ -49,15 +62,14 @@ capacity forecast).
 | `fig_spread_sensitivity.png` | net Sharpe vs spread multiplier |
 | `fig_*.png` | aggregate figures |
 
-## Spread-sensitivity outputs
-
 The `spread_sensitivity*.csv` files and `fig_spread_sensitivity.png` are generated
-by `scripts/run_spread_sensitivity.py`, not by `scripts/run_real_data.py`. They are
-listed separately from `manifest.json`; the manifest describes the base real-data
-run only.
+by `scripts/run_spread_sensitivity.py`, not by `scripts/run_real_data.py`. They
+are listed separately from `manifest.json`; the manifest describes the base
+real-data run only.
 
 ## Caveat
 
 This is a daily-data exercise. The spread is a high-low proxy, `k` is not
-identified, and the ranking is conditional on the model. It is not an execution
-simulator and not a tradable-alpha claim.
+identified, the risk calibration uses a daily execution-price proxy, and the
+bridge is one snapshot. It is not an execution simulator and not a tradable-alpha
+claim.

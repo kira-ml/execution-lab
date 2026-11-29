@@ -231,6 +231,128 @@ def plot_spread_sensitivity(frame: pd.DataFrame, path: str | Path) -> Path:
     return path
 
 
+def plot_decision_regret(frame: pd.DataFrame, path: str | Path) -> Path:
+    """Worst-case and mean regret by schedule."""
+    path = _path(path)
+    ordered = frame.sort_values("worst_case_regret_bps", ascending=True)
+    y = np.arange(len(ordered))
+    fig, ax = plt.subplots(figsize=(6.4, max(3.2, 0.32 * len(ordered))))
+    ax.barh(
+        y,
+        ordered["worst_case_regret_bps"],
+        color="#b03a2e",
+        alpha=0.85,
+        label="worst-case regret",
+    )
+    ax.barh(
+        y,
+        ordered["mean_regret_bps"],
+        color="#1f4e79",
+        alpha=0.85,
+        label="mean regret",
+    )
+    ax.set_yticks(y)
+    ax.set_yticklabels(ordered["schedule"], fontsize=7)
+    ax.set_xlabel("Regret versus the best schedule (bps)")
+    ax.set_title("What does the wrong model cost?")
+    ax.legend(fontsize=7, frameon=False)
+    ax.grid(axis="x", alpha=0.25)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+    return path
+
+
+def plot_decision_map(pivot: pd.DataFrame, path: str | Path) -> Path:
+    """Categorical heatmap of the optimal schedule over (k, spread)."""
+    path = _path(path)
+    values = pivot.to_numpy()
+    labels = sorted({str(value) for value in values.ravel()})
+    codes = {label: i for i, label in enumerate(labels)}
+    matrix = np.array([[codes[str(value)] for value in row] for row in values])
+    fig, ax = plt.subplots(figsize=(max(6.0, 1.2 * pivot.shape[1]), max(3.2, 0.6 * pivot.shape[0])))
+    image = ax.imshow(matrix, aspect="auto", cmap="tab10", vmin=-0.5, vmax=len(labels) - 0.5)
+    ax.set_xticks(np.arange(pivot.shape[1]))
+    ax.set_xticklabels([f"{float(c):g}x" for c in pivot.columns], fontsize=8)
+    ax.set_yticks(np.arange(pivot.shape[0]))
+    ax.set_yticklabels([f"{float(i):g}" for i in pivot.index], fontsize=8)
+    for i in range(pivot.shape[0]):
+        for j in range(pivot.shape[1]):
+            ax.text(
+                j,
+                i,
+                str(values[i, j]).replace(";", "/"),
+                ha="center",
+                va="center",
+                fontsize=6,
+            )
+    ax.set_xlabel("Spread multiplier applied to the proxy")
+    ax.set_ylabel("Impact coefficient k")
+    ax.set_title("Where does the optimal schedule change?")
+    fig.colorbar(image, ax=ax, shrink=0.8, ticks=[])
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+    return path
+
+
+def plot_risk_coverage(frame: pd.DataFrame, path: str | Path) -> Path:
+    """Empirical coverage against nominal coverage for three intervals."""
+    path = _path(path)
+    fig, ax = plt.subplots(figsize=(5.6, 4.0))
+    for method, group in frame.groupby("method", sort=False):
+        group = group.sort_values("level")
+        ax.plot(
+            group["level"],
+            group["coverage"],
+            marker="o",
+            markersize=4,
+            label=str(method),
+        )
+    limits = [0.4, 1.0]
+    ax.plot(limits, limits, color="black", linewidth=0.8, linestyle="--", alpha=0.6)
+    ax.set_xlim(*limits)
+    ax.set_ylim(*limits)
+    ax.set_xlabel("Nominal coverage")
+    ax.set_ylabel("Empirical coverage on the later window")
+    ax.set_title("Is the execution-risk interval calibrated?")
+    ax.legend(fontsize=7, frameon=False)
+    ax.grid(alpha=0.25)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+    return path
+
+
+def plot_implementation_margin(frame: pd.DataFrame, path: str | Path) -> Path:
+    """Cost drag by strategy and execution rule."""
+    path = _path(path)
+    view = frame.pivot(index="strategy", columns="rule", values="cost_drag_bps")
+    order = ["fixed_10bps", "point", "minimax_regret", "certified"]
+    columns = [c for c in order if c in view.columns] + [c for c in view.columns if c not in order]
+    view = view[columns]
+    x = np.arange(len(view.index))
+    width = 0.8 / max(len(columns), 1)
+    fig, ax = plt.subplots(figsize=(7.0, 3.8))
+    for position, column in enumerate(columns):
+        ax.bar(
+            x + (position - (len(columns) - 1) / 2) * width,
+            view[column],
+            width=width,
+            label=str(column),
+        )
+    ax.set_xticks(x)
+    ax.set_xticklabels(view.index, fontsize=8)
+    ax.set_ylabel("Annualised cost drag (bps)")
+    ax.set_title("Implementation margin by execution rule")
+    ax.legend(fontsize=7, frameon=False, ncol=2)
+    ax.grid(axis="y", alpha=0.25)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+    return path
+
+
 def plot_cost_decomposition(frame: pd.DataFrame, path: str | Path) -> Path:
     """Stacked average cost decomposition by strategy for one model."""
     path = _path(path)

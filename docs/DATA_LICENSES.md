@@ -23,7 +23,31 @@ If you use a licensed vendor snapshot:
 
 The owner's local check on a Yahoo Finance ETF snapshot (via the sibling
 `robustfolio` project) is recorded in [`REAL_DATA_CHECK.md`](REAL_DATA_CHECK.md)
-as **aggregate** results only. The snapshot itself is not redistributed.
+and [`REAL_DATA_DECISION_CHECK.md`](REAL_DATA_DECISION_CHECK.md) as **aggregate**
+results only. The snapshot itself is not redistributed.
+
+### 2.1 Derived RobustFolio weight paths
+
+The bridge consumes the actual RobustFolio B1/B3/M2 target-weight paths. Those
+paths are derived from the licensed snapshot. They are not raw prices, but they
+are portfolio positions; the project treats them as local data:
+
+- the weight CSVs live in `results/bridge/` and are git-ignored;
+- the public repository contains only aggregate bridge summaries, certification,
+  and per-rebalance cost records;
+- the export script (`scripts/export_robustfolio_weights.py`) documents how to
+  regenerate them from the sibling snapshot;
+- the audit script (`scripts/run_robustfolio_bridge.py`) documents how to
+  regenerate the aggregate tables.
+
+Do not commit the weight CSVs or the shortfall rows without checking the vendor's
+terms.
+
+### 2.2 Execution-risk calibration
+
+The calibration uses daily OHLCV to compute realised VWAP shortfalls. The
+shortfall rows are not committed; only aggregate coverage, width, regime, proxy,
+and split tables are in `docs/real-data/`.
 
 ## 3. Spread proxy
 

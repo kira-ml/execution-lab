@@ -66,8 +66,12 @@ universally best.
 ## 5. Expected cost, not a simulated path
 
 The model prices expected cost and a risk standard deviation. It does not
-simulate price paths, fills, or partial fills. The 95% cost and CVaR figures are
-normal approximations, not empirical tails.
+simulate price paths, fills, or partial fills. The raw normal 95% cost and CVaR
+figures are a comparator, not an empirical tail: on the licensed panel the raw
+normal interval covers 84.8% at nominal 90% (mid proxy), and the empirical 95%
+CVaR multiplier is 2.40–2.82 versus the normal 2.06. The decision layer can use
+the calibrated multiplier; the normal figure is retained so a reader can see the
+difference.
 
 ---
 
@@ -106,3 +110,91 @@ cost with:
 
 The report does this. A reader who takes only the cost column is misusing the
 tool.
+
+---
+
+## 9. The ambiguity set is a judgment, not a confidence set
+
+The credal set is a finite list of defensible models. It has no probability law,
+no likelihood, and no coverage guarantee over models. The certification label is
+conditional on the declared set and the declared regret tolerance. A different
+set can produce a different label. The `core`, `base`, and `stress` sets show how
+the label moves with the declaration; they do not turn the declaration into an
+estimate.
+
+The `k` range is comparable only within one impact exponent. The stress set adds
+a linear model as a separate family, not as a continuous extension of the
+square-root coefficient.
+
+---
+
+## 10. The risk calibration is a proxy test
+
+The calibration compares the model's timing-risk scale with realised VWAP
+shortfalls computed from daily prices and volumes. It does not observe fills,
+queue position, or the true intraday path. The execution-price proxy is a
+researcher degree of freedom: on the synthetic panel, the raw normal interval
+covers 90.6% under the mid proxy and 77.9% under the close proxy. The real-data
+result is stated with the proxy and the split attached.
+
+The conformal guarantee assumes exchangeability of the standardised residuals.
+Financial time series are not exchangeable; overlapping horizons are dependent
+even after date-level resampling. The block bootstrap is a lower bound on the
+true uncertainty, not a exact interval.
+
+The calibration is for the risk scale only. The mean shortfall contains drift,
+spread, and impact; daily data cannot separate them, so the expected-cost model
+remains unidentified.
+
+---
+
+## 11. State-estimation error is a separate axis
+
+The ambiguity set covers the cost model, not the market-state estimate. The
+state-perturbation table is a sensitivity analysis, not a second credal set. A
+recommendation that survives ±20% perturbations is more credible, but it is not
+certified: the perturbation table and the model set answer different questions.
+
+---
+
+## 12. The certification tolerance is a decision parameter
+
+A `CERTIFIED` label at 1 bp is not a claim of correctness. It is a claim that the
+recommended schedule's worst-case regret is at most 1 bp over the declared set.
+A reader who requires 0.5 bp or 10 bp should read the regret column, not the
+label. The tolerance is not a p-value and the label is not a significance test.
+
+---
+
+## 13. The bridge is a demonstration, not a replication
+
+The bridge consumes actual RobustFolio weight paths and prices them on the
+licensed ETF panel. It does not re-run RobustFolio's eight-gate conjunction,
+comparator selection, power audit, or survivorship analysis. It does not certify
+the portfolio construction. It reports the implementation margin of those paths
+under this panel, this cost model, and this execution rule.
+
+The bridge sizes target shares on the pre-cost portfolio value and charges costs
+after sizing. It does not feed the cost back into the next rebalance's target
+shares. That keeps the trade list identical across execution rules; it is an
+approximation, not a full cash-account simulation.
+
+The bridge's actual run uses derived weights from the licensed snapshot. The raw
+weights and prices are not redistributed. A clean clone can run the synthetic
+interface test but cannot reproduce the local bridge numbers without the
+snapshot.
+
+---
+
+## 14. The decision rules are not a universal recommendation
+
+Minimax regret is a conservative rule. It can choose a schedule that is not
+optimal in any single model. It does not use a prior over models, and it does not
+claim to maximise expected utility. The point rule is reported because it is the
+answer most analyses would give, not because it is the default.
+
+The schedule menu is pre-declared and small. A larger menu would change the
+regret and the certification; the project does not claim that the 10-schedule
+menu is exhaustive. The menu de-duplicates identical schedules, but it does not
+remove the multiple-testing problem created by choosing among the remaining
+schedules.

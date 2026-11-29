@@ -1,127 +1,155 @@
-# Project State — Execution & Market-Impact Lab
+# Project State — Execution Lab
 
-**Version:** 0.1.0  
-**Date:** 2026-11-08  
-**Status:** built, tested, documented, public, and released as `v0.1.0`; external review pending.
-
----
-
-## Activation gate
-
-The project was originally parked. The owner requested activation on 2026-11-08.
-The gate in `../FUTURE_FLAGSHIPS_PLAN_2026-11-08.md` was **not** fully met:
-
-- Robustfolio has `v1.1`, not `v1.1.1`.
-- Robustfolio DOI and external check are pending.
-- Epistemic DRO external reader and launch decision are pending.
-- Portfolio page/synthesis status was not verified.
-
-This is an **owner override**, recorded here and in `docs/DECISIONS.md`. It is
-not described as a satisfied gate.
+**Version:** 0.2.0 — decision-reliability edition
+**Date:** 2026-11-29
+**Status:** built, tested, documented, and publicly released at v0.1.0; v0.2.0
+adds the decision layer, risk calibration, and the RobustFolio bridge. External
+review is still pending.
 
 ---
 
-## Verified
+## 1. What changed
 
-These are facts from commands that were actually run:
+v0.1.0 was a cost decomposition and sensitivity lab. It answered "what does a
+10 bps assumption hide?" v0.2.0 asks whether the **execution decision** is
+reliable:
 
-- `python -m pytest` passes **76 tests**.
-- `python -m execution_lab.cli demo --out results/demo` completes and writes
-  `report.md`, tables, figures, and a manifest.
+- a finite credal set over `k`, spread, and impact exponent;
+- point, minimax, minimax-regret, and dominant-set rules;
+- a certification gate at a declared regret tolerance;
+- state-estimation fragility;
+- out-of-sample calibration of the timing-risk model;
+- a calibrated CVaR multiplier that feeds back into the decision;
+- a bridge that consumes actual RobustFolio weight paths;
+- a portable decision record.
+
+The original cost tables, schedule comparisons, ranking sensitivity, `k`
+break-evens, and capacity stress are preserved.
+
+---
+
+## 2. Verified
+
+These are facts from commands that were actually run.
+
+- `python -m pytest` passes **119 tests**.
+- `execution-lab demo` completes and writes the v0.2.0 report, decision tables,
+  risk-calibration tables, bridge tables, figures, decision record, and manifest.
 - The checked-in synthetic panel is `data/demo/etf_daily.csv`, 1,825 rows × 6
   tickers, hash `2d232864f1f92561` when loaded through the pipeline.
 - The demo report labels the data as synthetic and makes no live-trading claim.
 - The cost decomposition sums to the parent cost; slice shares sum to the order.
 - Point-in-time market state on a truncated panel equals the full-panel state.
 - The analytic `k` decomposition matches a direct cost run.
-- The project builds and imports as an editable package.
-- `python -m ruff check .` passes with the conservative rule set
-  (`E4`, `E7`, `E9`, `F`, `I`); CI runs lint before tests.
-- The local real-data check completed on the owner's licensed 12-ETF snapshot
-  (2013-01-31 to 2026-09-29), producing aggregate-only tables in
-  `docs/real-data/` and `docs/REAL_DATA_CHECK.md`. At the base spread proxy,
-  equal weight overtakes momentum under realistic spread and impact. Momentum's
-  net Sharpe crosses zero at roughly $28.8B AUM in the sample.
-- The spread-proxy sensitivity completed: at 0.5x the Corwin-Schultz proxy the
-  flip disappears (momentum 0.429 vs equal weight 0.411); at 0.75x the two are
-  effectively tied (0.410 vs 0.407); at 1x equal weight is ahead by 0.024. The
-  robust finding is momentum's implementation fragility, not a reliable rank
-  change. See `docs/SPREAD_SENSITIVITY.md`.
+- The loss table matches `simulate_order` at the reference model.
+- Minimax regret is never worse than point regret over the same set; a dominant
+  schedule is certified and all rules agree.
+- The risk prediction at date `t` is unchanged when future prices are perturbed.
+- Conformal coverage is near nominal on Gaussian data and tighter than a
+  fat-tailed normal recalibration.
+- The bridge executes strictly after the weight date; the net path is below the
+  gross path.
+- The decision record round-trips and rejects invalid actions/status/tiers.
+- `python -m ruff check .` passes with the conservative rule set.
+- The local real-data calibration on the licensed 18-ETF snapshot:
+  - raw normal 90% coverage **84.8%** (mid), **83.4%** (typical), **79.7%**
+    (close); the undercoverage survives all three proxies;
+  - 95% coverage **90.0%** (mid); standardised residual SD 1.25, skew −0.55,
+    excess kurtosis 4.26;
+  - empirical 95% CVaR multiplier **2.40–2.82** vs normal 2.06;
+  - recalibrated normal 90% coverage 90.8%; conformal 89.1%.
+- The local RobustFolio bridge on the actual B1/B3/M2 weight paths (168 monthly
+  rebalances, 18 ETFs, corrected eligibility lag):
+  - B1 cost drag: 4.03 bps (fixed 10 bps) vs 10.38 bps (recommended);
+  - B3 cost drag: 21.22 bps vs 49.01 bps;
+  - M2 cost drag: 21.52 bps vs 45.98 bps;
+  - the B1 < B3 < M2 ranking is stable across all execution rules tested;
+  - certified share 92–97% at a 1 bp tolerance; mean worst-case regret 3.8–6.8 bps;
+  - p95 worst-case regret 15–17 bps.
 
-## Assumed
+---
 
-These are modelling choices, not measured facts:
+## 3. Assumed
 
-- square-root impact with default `k = 0.5`;
+These are modelling choices, not measured facts.
+
+- the `core`, `base`, and `stress` credal-set endpoints;
+- square-root impact with the `base` set's `k` grid;
 - a 0.5 bp commission;
 - a U-shaped 8-bin intraday volume profile;
 - zero-drift random-walk timing risk;
-- risk aversion `λ = 0.05` for the baseline schedule choice;
+- risk aversion `λ = 0.05` for the baseline decision;
+- the calibration split fraction (0.6) and the mid-price proxy;
+- the bridge's post-sizing cost accounting;
 - the synthetic panel's factor structure and dispersion.
 
-The demo reports sensitivity to `k`, AUM, and `λ` because these assumptions are
-not identified by the data.
-
-## Proposed / pending
-
-- External reviewer with execution or microstructure experience. **Owner approved
-  sending; no recipient has been specified yet.**
-- External read of `docs/REAL_DATA_CHECK.md` and
-  `docs/SPREAD_SENSITIVITY.md`; the local run and the robustness check are
-  complete.
-- **Resolved:** the real-data rank flip is not robust; it is demoted to a
-  conditional secondary result, while momentum's implementation fragility stays
-  the headline real-data finding.
+The report shows sensitivity to the credal set, `λ`, the risk multiplier, the
+proxy, the split, order size, and AUM because these are not identified by the
+data.
 
 ---
 
-## Real-data check
+## 4. Proposed / pending
 
-The script `scripts/run_real_data.py` reads the owner's licensed Yahoo Finance ETF
-snapshot from the sibling `robustfolio` repository, converts it to a temporary
-long-format CSV, runs the same pipeline on 12 ETFs from 2013-01-31, and copies
-**aggregate** tables and figures into `docs/real-data/`.
-
-The raw snapshot is not committed or redistributed. The generated
-`docs/REAL_DATA_CHECK.md` is the evidence, and it is still a daily-data exercise,
-not an execution simulator.
-
-**Status:** completed. The report and aggregate artifacts exist. The run is a
-daily-data exercise, not an execution simulator; the ranking flip is a
-model-conditional result, not a tradable claim.
+- External reviewer with execution, microstructure, or model-risk experience.
+  **Owner approved sending; no recipient specified yet.**
+- A second RobustFolio snapshot or period for the bridge. The current bridge is
+  one snapshot; a second would test whether the ranking stability is general.
+- Adoption of the decision-record schema by RobustFolio and Epistemic DRO.
+- A pre-registered confirmatory run. The current synthetic demo and local checks
+  are demonstration/local-validation, not confirmatory.
+- A quoted-spread series if legally available, to replace the Corwin-Schultz
+  proxy in the real-data calibration.
 
 ---
 
-## GitHub
+## 5. Real-data evidence
+
+The real-data scripts read the owner's licensed Yahoo Finance ETF snapshot from
+the sibling `robustfolio` repository. Raw prices and derived weight CSVs are not
+committed or redistributed. The aggregate artifacts live in `docs/real-data/`;
+the narrative is in `docs/REAL_DATA_DECISION_CHECK.md`.
+
+- **Risk calibration:** 18 ETFs, 2007–2026, 266,523 shortfall observations,
+  4,944 dates. The raw normal interval undercovers; the empirical CVaR multiplier
+  is larger; the conformal interval is tighter than the recalibrated normal.
+- **RobustFolio bridge:** B1/B3/M2, 168 monthly rebalances, 250M AUM. The naive
+  10 bps assumption understates cost drag by about 2.1–2.3× for B3/M2 and 2.6× for
+  B1. The ranking is stable; the cost level is not.
+
+The bridge is a demonstration on the shared object, not a re-run of RobustFolio's
+eight-gate conjunction.
+
+---
+
+## 6. GitHub
 
 - **Public repository:** https://github.com/kira-ml/execution-lab
-- **Verified content HEAD:** `85a9449` — `docs: record final local state and lint pass`
-- **Tag:** `v0.1.0`
-- **Release:** https://github.com/kira-ml/execution-lab/releases/tag/v0.1.0
-- **CI:** green at `85a9449` on Python 3.10, 3.11, and 3.12; lint passed on all
-  three, tests passed on all three, and the 3.12 job ran the demo and uploaded
-  the artefact.
+- **Verified v0.1.0 content HEAD:** `85a9449`
+- **v0.1.0 tag:** `v0.1.0`
+- **v0.1.0 release:** https://github.com/kira-ml/execution-lab/releases/tag/v0.1.0
+- **v0.2.0:** working tree; release pending external review and final checks.
 - **Topics:** `execution`, `market-impact`, `transaction-costs`,
-  `portfolio-construction`, `quantitative-finance`, `reproducibility`
-- **Local branch:** `main`, tracking `origin/main`.
-- **Release path:** published through the GitHub web UI because `gh` is not
-  installed in the current environment.
+  `decision-reliability`, `ambiguity`, `certification`, `calibration`,
+  `portfolio-construction`, `quantitative-finance`, `reproducibility`.
 
-The README, docs, and figures render on GitHub. The repository is public and
-contains only the synthetic demo data; the licensed real-data snapshot is not
-included.
+The README, docs, and figures render on GitHub. The repository contains only the
+synthetic demo data; the licensed real-data snapshot is not included.
 
 ---
 
-## Definition of done for this project
+## 7. Definition of done for v0.2.0
 
-- [x] Core decision and assumptions documented.
-- [x] Baseline and evaluation explicit.
-- [x] Tests pass.
+- [x] Core decision documented.
+- [x] Credal set and decision rules implemented and tested.
+- [x] Certification gate implemented and tested.
+- [x] Risk calibration implemented and tested.
+- [x] Bridge to actual RobustFolio weights implemented and run.
+- [x] Decision record emitted.
+- [x] Tests pass; lint passes.
 - [x] One-command demo works from synthetic data.
-- [x] Limitations and data-licensing constraints stated.
-- [ ] One external reviewer/user recorded, or a documented attempt.
-- [x] Release-ready brief.
-- [x] Public repository exists and is synced.
-- [x] Tagged `v0.1.0` release.
-- [ ] Frozen; no endless polishing. **Code is frozen; only external review and the final freeze decision remain.**
+- [x] Limitations, claims, and data-licensing constraints stated.
+- [ ] One external reviewer recorded, or a documented attempt.
+- [ ] v0.2.0 release and tag.
+- [ ] Second-snapshot bridge (strongly desirable, not blocking).
+- [ ] Frozen; no endless polishing.

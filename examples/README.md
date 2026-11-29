@@ -4,6 +4,15 @@
 demo panel. It is a placeholder for a real portfolio export, not an investment
 recommendation.
 
+`weight_history.csv` is a three-rebalance weight history in the same schema. Use
+it to exercise the implementation bridge:
+
+```bash
+execution-lab audit-weights --panel data/demo/etf_daily.csv \
+  --weights examples/weight_history.csv --aum 250000000 \
+  --rules fixed_10bps,point,minimax_regret,certified
+```
+
 The loader accepts either long format:
 
 ```csv

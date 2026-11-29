@@ -1,5 +1,65 @@
 # Changelog
 
+## 0.2.0 — 2026-11-29
+
+Decision-reliability edition. The cost decomposition is retained; the primary
+object is now the execution decision.
+
+### Added
+
+- `ambiguity.py`: finite credal sets over `k`, spread multiplier, and impact
+  exponent; loss matrix; point, minimax, minimax-regret, and dominant-set rules;
+  certification at a declared regret tolerance; tolerance and preference
+  frontiers.
+- `risk_calibration.py`: realised daily-VWAP shortfalls; chronological split;
+  raw normal, recalibrated normal, and split-conformal coverage; proxy, split,
+  regime, and horizon-tail sensitivity; empirical CVaR multiplier.
+- `bridge.py`: target-weight CSV loader; next-trading-day execution; trade-list
+  construction; fixed, immediate, VWAP, point, minimax-regret, and certified
+  execution rules; net-of-cost paths; implementation margin.
+- `decision_record.py`: portable decision-record schema shared with the portfolio
+  projects.
+- CLI: `decide`, `calibrate-risk`, `audit-weights`.
+- Demo sections: decision under ambiguity, risk calibration, implementation
+  bridge, order-size map, state-estimation fragility, preference/tolerance
+  frontiers, decision record.
+- Tests: decision rules, certification, state sensitivity, conformal coverage,
+  bridge accounting and lag, decision-record round-trip, CLI. 119 tests.
+- Docs: `DECISION_RELIABILITY.md`, `PORTFOLIO_LINK.md`, `CLAIMS.md`; updated
+  method, limitations, framing, decisions, README, and brief.
+- Local real-data evidence: 18-ETF risk calibration and actual RobustFolio
+  B1/B3/M2 weight audit, aggregate-only.
+
+### Results
+
+- Synthetic 10%-ADV VNQ order: point-optimal vwap_5d, minimax-regret vwap_5d,
+  ambiguous at 1 bp, worst-case regret 8.07 bps.
+- Calibrated CVaR changes the recommendation to vwap_3d; point worst-case regret
+  rises from 8.07 to 34.82 bps.
+- Real-data raw normal interval covers 84.8% at nominal 90%; empirical CVaR
+  multiplier 2.40 vs 2.06.
+- RobustFolio bridge: the B1 < B3 < M2 ranking is stable across execution rules;
+  the naive 10 bps assumption understates B3/M2 cost drag by about 2.1–2.3×.
+
+### Changed
+
+- README and paper reframed around decision reliability.
+- The schedule objective now includes the risk multiplier `q`.
+- The bridge defaults to expected-cost accounting; `risk_adjusted` is a
+  sensitivity.
+- The real-data bridge uses an expanding-window CVaR multiplier known at each
+  rebalance; the synthetic bridge uses one scalar for exposition.
+- Version bumped to 0.2.0.
+
+### Known limitations
+
+- The credal set is a judgment, not a confidence set.
+- The risk calibration is a daily-proxy test, not a fill study.
+- The bridge is a demonstration on one snapshot, not a RobustFolio replication.
+- External review is still pending.
+
+---
+
 ## 0.1.0 — 2026-11-08
 
 Initial build.

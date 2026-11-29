@@ -1,5 +1,10 @@
 # Real-Data Check — Execution & Market-Impact Lab
 
+> **v0.2.0 update:** the decision-reliability real-data results (18-ETF risk
+> calibration and the actual RobustFolio B1/B3/M2 bridge) are in
+> [`REAL_DATA_DECISION_CHECK.md`](REAL_DATA_DECISION_CHECK.md). This file is the
+> v0.1.0 12-ETF ranking and spread-sensitivity check, retained for history.
+
 > **Data note:** this is a local validation on the owner's licensed Yahoo Finance ETF snapshot. The raw snapshot is **not** redistributed. Only aggregate tables and figures are committed. This is not the public reproduction path; run `execution-lab demo` for the synthetic path.
 
 > **What it is:** a 12-ETF, daily-data exercise of the same accounting and sensitivity pipeline. It is still not an execution simulator and it still cannot identify `k`.

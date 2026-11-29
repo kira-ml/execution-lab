@@ -27,6 +27,13 @@ from typing import Sequence
 import pandas as pd
 
 from . import __version__
+from .ambiguity import (
+    BASE_AMBIGUITY,
+    CORE_AMBIGUITY,
+    STRESS_AMBIGUITY,
+    audit_order,
+)
+from .bridge import audit_weight_history, load_weight_history
 from .calibration import bootstrap_k, fit_k
 from .config import (
     DEFAULT_PARTICIPATION_GRID,
@@ -34,9 +41,17 @@ from .config import (
     MarketConfig,
 )
 from .data import load_panel_csv
+from .decision_record import from_audit
 from .demo import DEFAULT_COST_MODELS, STRATEGIES, run_demo
 from .portfolio import run_ranking_experiment
 from .report import md_table
+from .risk_calibration import (
+    coverage_by_regime,
+    coverage_table,
+    proxy_sensitivity,
+    realized_vwap_shortfalls,
+    summarise_calibration,
+)
 from .schedules import make_schedule, schedule_candidates
 from .simulator import compare_schedules, cost_curve, simulate_order
 
@@ -248,6 +263,174 @@ def _cmd_calibrate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _ambiguity(name: str):
+    mapping = {
+        "core": CORE_AMBIGUITY,
+        "base": BASE_AMBIGUITY,
+        "stress": STRESS_AMBIGUITY,
+    }
+    if name not in mapping:
+        raise SystemExit(f"unknown ambiguity set: {name}")
+    return mapping[name]
+
+
+def _cmd_decide(args: argparse.Namespace) -> int:
+    ambiguity = _ambiguity(args.ambiguity)
+    config = _config(args)
+    schedules = schedule_candidates(args.shares, args.adv)
+    audit = audit_order(
+        schedules,
+        shares=args.shares,
+        price=args.price,
+        adv_shares=args.adv,
+        sigma_daily=args.sigma,
+        spread_bps=args.spread_bps,
+        ambiguity=ambiguity,
+        risk_aversion=args.risk_aversion,
+        certification_tolerance_bps=args.certification_bps,
+        config=config,
+    )
+    regret = audit.table.worst_case_regret().sort_values()
+    record = from_audit(
+        audit,
+        decision_id=f"{args.ticker}-{args.shares:g}-{args.spread_bps:g}",
+        as_of=args.as_of,
+        ambiguity_label=args.ambiguity,
+        evidence_tier="demonstration",
+    )
+    payload = {
+        "decision": audit.summary(),
+        "record": record.to_dict(),
+        "risk_aversion": args.risk_aversion,
+        "certification_tolerance_bps": args.certification_bps,
+        "ambiguity_set": args.ambiguity,
+        "regret_bps": {name: float(value) for name, value in regret.items()},
+        "optimal_by_scenario": audit.table.optimal_table().to_dict(orient="records"),
+    }
+    print(json.dumps(payload, indent=2, default=str))
+    if args.out:
+        path = Path(args.out)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload, indent=2, default=str) + "\n", encoding="utf-8")
+        print(f"\nwrote {path}", file=sys.stderr)
+    if args.table:
+        print("\nWorst-case regret by schedule:\n")
+        print(
+            md_table(
+                regret.rename_axis("schedule").reset_index(name="worst_case_regret_bps"),
+                floatfmt=".3f",
+            )
+        )
+        print("\nOptimal schedule by scenario:\n")
+        print(md_table(audit.table.optimal_table(), floatfmt=".2f", max_rows=60))
+    return 0
+
+
+def _cmd_calibrate_risk(args: argparse.Namespace) -> int:
+    panel = load_panel_csv(args.panel)
+    frame = realized_vwap_shortfalls(
+        panel,
+        horizons=tuple(int(h) for h in args.horizons),
+        sigma_window=args.sigma_window,
+        price_proxy=args.price_proxy,
+    )
+    summary = summarise_calibration(
+        frame,
+        calibration_fraction=args.calibration_fraction,
+        n_boot=args.n_boot,
+    )
+    coverage = coverage_table(
+        frame,
+        levels=(0.5, 0.8, 0.9, 0.95),
+        calibration_fraction=args.calibration_fraction,
+        n_boot=args.n_boot,
+    )
+    regime = coverage_by_regime(
+        frame,
+        level=0.9,
+        calibration_fraction=args.calibration_fraction,
+    )
+    proxy = (
+        proxy_sensitivity(
+            panel,
+            horizons=tuple(int(h) for h in args.horizons),
+            sigma_window=args.sigma_window,
+            calibration_fraction=args.calibration_fraction,
+            n_boot=max(100, args.n_boot // 2),
+        )
+        if args.proxy_sensitivity
+        else None
+    )
+    print(md_table(coverage, floatfmt=".3f"))
+    print("\nRisk calibration summary:\n")
+    print(json.dumps(summary.to_dict(), indent=2))
+    if args.out:
+        out = Path(args.out)
+        out.mkdir(parents=True, exist_ok=True)
+        frame.to_csv(out / "shortfalls.csv", index=False)
+        coverage.to_csv(out / "coverage.csv", index=False)
+        regime.to_csv(out / "coverage_by_regime.csv", index=False)
+        if proxy is not None:
+            proxy.to_csv(out / "proxy_sensitivity.csv", index=False)
+        (out / "summary.json").write_text(
+            json.dumps(summary.to_dict(), indent=2) + "\n", encoding="utf-8"
+        )
+        print(f"\nwrote {out}", file=sys.stderr)
+    return 0
+
+
+def _cmd_audit_weights(args: argparse.Namespace) -> int:
+    panel = load_panel_csv(args.panel)
+    weights = load_weight_history(args.weights)
+    rules = tuple(part.strip() for part in args.rules.split(",") if part.strip())
+    audit = audit_weight_history(
+        panel,
+        weights,
+        initial_value=args.aum,
+        rules=rules,
+        ambiguity=_ambiguity(args.ambiguity),
+        risk_aversion=args.risk_aversion,
+        certification_tolerance_bps=args.certification_bps,
+        charge=args.charge,
+        end=args.end,
+    )
+    view = audit.summaries[
+        [
+            "rule",
+            "sharpe",
+            "annual_return",
+            "max_drawdown",
+            "cost_drag_bps",
+            "avg_cost_bps",
+            "turnover",
+            "total_cost",
+        ]
+    ]
+    print(md_table(view, floatfmt=".4f"))
+    print("\nCertification of the recommended rule:\n")
+    certified = audit.records[audit.records["rule"] == "certified"]
+    certification = pd.DataFrame(
+        [
+            {
+                "certified_share": float(certified["certified_share"].mean()),
+                "mean_max_regret_bps": float(certified["max_regret_bps"].mean()),
+                "p95_max_regret_bps": float(certified["max_regret_bps"].quantile(0.95)),
+                "n_rebalances": int(len(certified)),
+            }
+        ]
+    )
+    print(md_table(certification, floatfmt=".3f"))
+    if args.out:
+        out = Path(args.out)
+        out.mkdir(parents=True, exist_ok=True)
+        audit.summaries.to_csv(out / "summaries.csv", index=False)
+        audit.records.to_csv(out / "records.csv", index=False)
+        audit.trades.to_csv(out / "trades.csv", index=False)
+        certification.to_csv(out / "certification.csv", index=False)
+        print(f"\nwrote {out}", file=sys.stderr)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="execution-lab",
@@ -274,7 +457,9 @@ def build_parser() -> argparse.ArgumentParser:
     simulate.add_argument("--adv", type=float, required=True, help="average daily volume in shares")
     simulate.add_argument("--sigma", type=float, required=True, help="daily return volatility")
     simulate.add_argument("--spread-bps", type=float, required=True)
-    simulate.add_argument("--schedule", choices=("immediate", "twap", "vwap", "pov"), default="vwap")
+    simulate.add_argument(
+        "--schedule", choices=("immediate", "twap", "vwap", "pov"), default="vwap"
+    )
     simulate.add_argument("--horizon", type=int, default=5)
     simulate.add_argument("--pov-rate", type=float, default=0.10)
     simulate.add_argument("--slices-out", default=None)
@@ -288,7 +473,9 @@ def build_parser() -> argparse.ArgumentParser:
     sensitivity.add_argument("--adv", type=float, required=True)
     sensitivity.add_argument("--sigma", type=float, required=True)
     sensitivity.add_argument("--spread-bps", type=float, required=True)
-    sensitivity.add_argument("--schedule", choices=("immediate", "twap", "vwap", "pov"), default="vwap")
+    sensitivity.add_argument(
+        "--schedule", choices=("immediate", "twap", "vwap", "pov"), default="vwap"
+    )
     sensitivity.add_argument("--horizon", type=int, default=5)
     sensitivity.add_argument("--pov-rate", type=float, default=0.10)
     sensitivity.add_argument("--compare", action="store_true", help="compare the schedule menu")
@@ -322,6 +509,62 @@ def build_parser() -> argparse.ArgumentParser:
     calibrate.add_argument("--seed", type=int, default=20261108)
     calibrate.add_argument("--out", default=None)
     calibrate.set_defaults(func=_cmd_calibrate)
+
+    decide = subparsers.add_parser(
+        "decide", help="audit one order's schedule choice under cost-model ambiguity"
+    )
+    decide.add_argument("--ticker", default="ASSET")
+    decide.add_argument("--shares", type=float, required=True)
+    decide.add_argument("--price", type=float, required=True)
+    decide.add_argument("--adv", type=float, required=True)
+    decide.add_argument("--sigma", type=float, required=True)
+    decide.add_argument("--spread-bps", type=float, required=True)
+    decide.add_argument("--ambiguity", choices=("core", "base", "stress"), default="base")
+    decide.add_argument("--certification-bps", type=float, default=1.0)
+    decide.add_argument("--as-of", default="unspecified")
+    decide.add_argument("--table", action="store_true", help="print the scenario tables")
+    decide.add_argument("--out", default=None)
+    _add_cost_args(decide)
+    decide.set_defaults(func=_cmd_decide)
+
+    calibrate_risk = subparsers.add_parser(
+        "calibrate-risk",
+        help="test the timing-risk model against realised VWAP shortfalls",
+    )
+    calibrate_risk.add_argument("--panel", required=True, help="long-format CSV panel")
+    calibrate_risk.add_argument("--horizons", type=int, nargs="+", default=[1, 3, 5])
+    calibrate_risk.add_argument("--sigma-window", type=int, default=20)
+    calibrate_risk.add_argument("--price-proxy", choices=("mid", "typical", "close"), default="mid")
+    calibrate_risk.add_argument("--calibration-fraction", type=float, default=0.6)
+    calibrate_risk.add_argument("--n-boot", type=int, default=300)
+    calibrate_risk.add_argument(
+        "--no-proxy-sensitivity", dest="proxy_sensitivity", action="store_false"
+    )
+    calibrate_risk.set_defaults(proxy_sensitivity=True)
+    calibrate_risk.add_argument("--out", default=None)
+    calibrate_risk.set_defaults(func=_cmd_calibrate_risk)
+
+    audit_weights = subparsers.add_parser(
+        "audit-weights",
+        help="audit a target-weight history's implementation decisions",
+    )
+    audit_weights.add_argument("--panel", required=True, help="long-format CSV panel")
+    audit_weights.add_argument("--weights", required=True, help="wide or long weight CSV")
+    audit_weights.add_argument("--aum", type=float, default=250e6)
+    audit_weights.add_argument("--end", default=None)
+    audit_weights.add_argument(
+        "--rules",
+        default="fixed_10bps,point,minimax_regret,certified",
+        help="comma-separated execution rules",
+    )
+    audit_weights.add_argument("--ambiguity", choices=("core", "base", "stress"), default="base")
+    audit_weights.add_argument("--risk-aversion", type=float, default=0.05)
+    audit_weights.add_argument("--certification-bps", type=float, default=1.0)
+    audit_weights.add_argument(
+        "--charge", choices=("expected", "risk_adjusted"), default="expected"
+    )
+    audit_weights.add_argument("--out", default=None)
+    audit_weights.set_defaults(func=_cmd_audit_weights)
 
     return parser
 

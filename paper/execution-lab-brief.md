@@ -1,132 +1,187 @@
-# Does the edge survive implementation?
+# Can the execution decision be certified?
 
-**A one-page brief for the Execution & Market-Impact Lab**  
-Ken Ira Lacson Talingting · 2026-11-08 · v0.1.0
+**A two-page brief for Execution Lab v0.2.0**
+Ken Ira Lacson Talingting · 2026-11-29
 
 ---
 
 ## The question
 
 A backtest that subtracts 10 bps assumes away the hardest part of implementation.
-Real cost depends on order size, volatility, liquidity, spread, urgency, and
-schedule. The lab asks three questions:
+The usual response is a more elaborate cost model. That response misses the
+decision problem: the cost parameters are not identified from daily data, so a
+more precise point estimate can create false confidence rather than reduce it.
 
-1. For a target portfolio and rebalance, which schedule minimizes expected cost
-   plus timing risk?
-2. How much does realistic impact change the ranking of strategies?
-3. Which strategies are implementation-fragile, and at what AUM does the edge
-   disappear?
+Execution Lab asks a different question:
+
+> Given a target trade list and a pre-declared menu of schedules, is the schedule
+> choice justified over the defensible range of cost models — and does the
+> portfolio verdict survive implementation?
+
+The unit of analysis is the **decision**, not the cost number. The project
+reports a decision record: the recommended schedule, the models in which it is
+optimal, its worst-case regret, whether it clears a pre-declared certification
+tolerance, and what happens to a portfolio ranking when the rule is applied to
+actual target weights.
+
+---
 
 ## The method
 
 For an order of `Q` shares at price `P`, daily volatility `σ`, average daily
-volume `V`, and quoted spread `s`:
+volume `V`, and quoted spread `s`, a schedule is a vector of slice fractions `x`,
+volume shares `v`, and times `t`. Under a cost model `θ = (k, spread multiplier,
+impact exponent)`:
 
 ```
-expected_cost = s/2 + commission + k · σ · (Q/V)^0.5
+participation_i = Q · x_i / (V · v_i)
+impact_i        = k · σ_bps · participation_i^exponent
+expected_cost   = s(θ)/2 + commission + Σ x_i impact_i
+timing_risk     = σ_bps · sqrt(x' M x),   M_ij = min(t_i, t_j)
+loss            = expected_cost + λ · q · timing_risk
 ```
 
-A schedule changes the participation of each slice and therefore impact. Timing
-risk is the standard deviation of implementation shortfall against the arrival
-price:
+`q` is the risk multiplier: `1` for a standard-deviation penalty, `2.06` for a
+normal 95% CVaR, or the calibrated empirical multiplier. `λ` is a preference,
+not an estimate.
 
-```
-timing_risk = σ · sqrt(x' M x),    M_ij = min(t_i, t_j)
-```
+The lab declares a finite **credal set** over `θ` and computes the loss for every
+schedule and model. It then reports:
 
-where `x` are slice fractions and `t` are times in days. Immediate execution has
-zero timing risk by construction; spreading the order lowers impact but adds
-risk. The schedule objective is `expected_cost + λ · timing_risk`.
+- **point**: the best schedule at the reference model;
+- **minimax**: the best worst-case loss;
+- **minimax regret**: the best worst-case `loss(s,θ) − min_s' loss(s',θ)`;
+- **dominant set**: schedules optimal in every model;
+- **certification**: `CERTIFIED` if the recommended schedule's worst-case regret
+  is at most the declared tolerance, otherwise `AMBIGUOUS`.
 
-The lab compares immediate, TWAP, VWAP, and POV. VWAP is impact-efficient because
-it matches expected volume; POV chooses its horizon from the target participation
-rate. The model is deliberately small: daily data, no order book, no intraday
-path, no live trading.
+The recommended schedule is the dominant schedule if one exists; otherwise it is
+the minimax-regret schedule. The gate is not a significance test. It is a
+conditional statement: *if the true model is in the declared set, the true regret
+is at most the tolerance.* The credibility of the statement is the credibility of
+the set.
 
-## The demo result
+The risk model is calibrated on a later window using realised daily-VWAP
+shortfalls. The raw normal interval, a recalibrated normal interval, and a
+split-conformal interval are compared. The empirical 95% CVaR multiplier feeds
+back into the loss. The expected-cost model remains unidentified; only the risk
+scale is tested.
 
-On a **synthetic** six-ETF panel (seed `20261108`, 2018–2024), a 10%-of-ADV order
-in the least-liquid asset:
+---
 
-| Schedule | Expected cost (bps) | Timing risk (bps) | Objective at λ = 0.05 |
+## The results
+
+### Synthetic decision audit
+
+A 10%-of-ADV VNQ order on the synthetic panel, `λ = 0.05`, `q = 1`:
+
+| Ambiguity set | Models | Point-optimal | Minimax-regret | Status at 1 bp | Worst-case regret |
+|---|---:|---|---|---|---:|
+| core | 9 | vwap_5d | vwap_5d | AMBIGUOUS | 3.57 bps |
+| base | 25 | vwap_5d | vwap_5d | AMBIGUOUS | 8.07 bps |
+| stress | 50 | vwap_5d | vwap_5d | AMBIGUOUS | 9.70 bps |
+
+The point-optimal schedule is not stable across order size: immediate at 1–5% of
+ADV, vwap_5d at 10–20%, pov_5pct at 30%. The minimax-regret choice moves from
+vwap_3d to vwap_5d. Every size is ambiguous at 1 bp.
+
+The risk measure changes the decision. With the calibrated 95% CVaR multiplier
+(2.28 on the synthetic panel), the point-optimal schedule becomes immediate, the
+minimax-regret schedule becomes vwap_3d, and the point rule's worst-case regret
+rises from 8.07 to 34.82 bps, against 17.19 bps for the recommended schedule.
+
+A ±20% perturbation of sigma, ADV, and spread does not change the recommended
+schedule in this sample, but no perturbation is certified at 1 bp; worst-case
+regret reaches 10.0 bps. The recommendation is stable; its certification is not.
+
+### Real-data risk calibration
+
+On the licensed 18-ETF panel, 2007–2026, with a chronological 60/40 split:
+
+| Interval | Nominal 90% | Nominal 95% | 90% width |
 |---|---:|---:|---:|
-| VWAP 5-day | 16.12 | 221.41 | **27.19** |
-| TWAP 5-day | 16.39 | 221.63 | 27.47 |
-| VWAP 3-day | 19.65 | 171.26 | 28.21 |
-| Immediate | 31.12 | 0.00 | 31.12 |
+| raw normal | **84.8%** | **90.0%** | 287.8 bps |
+| recalibrated normal | 90.8% | 94.4% | 353.2 bps |
+| split conformal | 89.1% | 94.2% | 330.9 bps |
 
-The cheapest schedule is not the best schedule. At `λ = 0.05`, the 5-day VWAP
-wins; at `λ ≥ 0.10`, immediate execution wins. The conclusion is a function of the
-risk preference, not a universal fact.
+The raw normal multiplier undercovers by about 5 percentage points at both
+levels. The standardised residuals have SD 1.25 and excess kurtosis 4.26. The
+undercoverage survives mid, typical, and close execution-price proxies
+(84.8%, 83.4%, 79.7% at nominal 90%); the empirical 95% CVaR multiplier is
+2.40–2.82 against the normal 2.06. The magnitude is proxy-dependent; the
+direction is not.
 
-For the strategy ranking at $250M AUM, the ordering is stable across gross,
-fixed-10bps, linear, and impact-aware costs. The reason is arithmetic: the cost
-differences between adjacent strategies are smaller than their gross Sharpe gaps.
-The largest impact loss belongs to momentum (0.026 Sharpe), which is already last
-by a wide margin.
+### RobustFolio bridge
 
-Capacity still binds. As AUM rises, momentum's net Sharpe falls from 0.23 at $25M
-to −0.07 at $50B; the low-turnover strategies survive. The AUM at which momentum's
-net Sharpe crosses zero is roughly $32B in this synthetic panel. That is a stress
-test, not a capacity forecast.
+The bridge consumes the actual B1/B3/M2 weight paths: 168 monthly rebalances,
+18 ETFs, corrected eligibility lag, 250M AUM, and an expanding-window CVaR
+multiplier known at each rebalance.
 
-On the **local real-data check** (12 ETFs, 2013–2026, aggregate only), the
-ranking changes at the base spread proxy, but the change is not robust. At 0.5×
-the Corwin-Schultz proxy, momentum's net Sharpe (0.429) is above equal weight
-(0.411); at 0.75× the two are effectively tied (0.410 vs 0.407); at 1× equal
-weight is ahead by 0.024. The robust finding is momentum's implementation
-fragility, not a reliable rank flip. The VNQ Corwin-Schultz half-spread proxy is
-about 20 bps, but it is a proxy, not a quote. Momentum's break-even `k` against
-zero Sharpe is 5.38, and its net Sharpe crosses zero near $28.8B AUM in that
-sample. The result is model-conditional; the spread-proxy sensitivity is the
-first evidence that the synthetic stability is not guaranteed.
+| Method | Rule | Net Sharpe | Annual cost drag |
+|---|---|---:|---:|
+| B1 | fixed 10 bps | 0.4213 | 4.03 bps |
+| B1 | certified / minimax-regret | 0.4154 | 10.38 bps |
+| B3 | fixed 10 bps | 0.6227 | 21.22 bps |
+| B3 | certified / minimax-regret | 0.5961 | 49.01 bps |
+| M2 | fixed 10 bps | 0.7235 | 21.52 bps |
+| M2 | certified / minimax-regret | 0.7001 | 45.98 bps |
 
-The more useful output is the **break-even `k`**: the impact coefficient at which
-a strategy's net Sharpe equals its fixed-10bps Sharpe. In the demo:
+The ranking B1 < B3 < M2 is stable across every execution rule tested. The naive
+10 bps assumption understates the B3/M2 cost drag by about 2.1–2.3× and the B1 drag
+by about 2.6×. The schedule decision is largely certifiable (92–97% of child
+orders at 1 bp), while the cost-level error moves net Sharpe by 0.023–0.027 for
+B3/M2.
 
-| Strategy | Fixed-10bps Sharpe | Break-even `k` vs fixed |
-|---|---:|---:|
-| Inverse volatility | 0.734 | 1.45 |
-| Min variance | 0.638 | 1.45 |
-| Equal weight | 0.718 | 1.40 |
-| 60/40 | 0.465 | 1.81 |
-| Momentum | 0.214 | **0.53** |
+The implementation margin is not a rank change. It is a magnitude error. That is
+the distinction the project is built to make.
 
-Momentum is fragile: a modest impact coefficient is enough to erase its advantage
-over the naive 10-bps assumption. The low-turnover strategies require a much
-larger `k`.
+---
 
 ## What this means
 
-- **Cost is a schedule decision, not a constant.** A fixed 10 bps is a baseline,
-  not an estimate.
-- **The ranking can survive costs and still be capacity-constrained.** A stable
-  ordinal ranking is not evidence that the edge is scalable.
-- **`k` is not identified from daily data.** Report a range and a break-even, not
-  a point estimate.
-- **The honest answer is conditional.** The optimal schedule depends on the
-  benchmark (arrival vs VWAP) and the risk aversion.
+- **The schedule choice is not identified.** A point-optimal answer can have a
+  worst-case regret several times the certification tolerance. Report the set and
+  the regret, not only the point.
+- **The cost level is the larger error.** On the bridge, the execution rule is
+  stable while the naive cost assumption is off by about 2×. A project that
+  reports only one of these has misidentified the binding uncertainty.
+- **The risk price is a decision variable.** The normal multiplier undercovers on
+  real data; the calibrated CVaR multiplier changes the recommendation. Do not
+  inherit a risk price silently.
+- **Certification is conditional.** The gate is only as credible as the declared
+  credal set and the declared tolerance. It is not a p-value and not a universal
+  recommendation.
+- **The bridge is not a portfolio replication.** It consumes the weights; it does
+  not re-run RobustFolio's eight-gate conjunction.
+
+---
 
 ## What it does not show
 
 Daily OHLCV cannot identify intraday liquidity, order-book shape, or a specific
-fill. The spread is a high-low proxy; on VNQ it is wide enough to exceed the naive
-10-bps assumption, which is itself a finding. The impact model is a stylised
-square-root law. The public demo is synthetic; the real-data check is
-aggregate-only and still a daily-data exercise. There is no live-trading claim and
-no alpha claim.
+fill. The spread is a high-low proxy; the risk calibration is a daily-proxy test,
+not a fill study. The credal set is a judgment, not a confidence set. The bridge
+is one snapshot, one AUM, and one panel. There is no live-trading claim and no
+alpha claim.
+
+---
 
 ## Reproduce
 
 ```bash
 pip install -e .
 execution-lab demo --out results/demo
+execution-lab decide --ticker VNQ --shares 250000 --price 90 \
+  --adv 2000000 --sigma 0.014 --spread-bps 6 --table
+execution-lab calibrate-risk --panel data/demo/etf_daily.csv
+execution-lab audit-weights --panel data/demo/etf_daily.csv \
+  --weights examples/weight_history.csv --aum 250000000
 ```
 
-The checked-in synthetic panel is generated from a fixed seed. A run manifest
-records the panel hash and every parameter. The tests cover cost accounting,
-schedule constraints, timing-risk limits, point-in-time state, portfolio
-accounting, and the end-to-end demo.
+The synthetic demo is the public reproduction path. The real-data calibration and
+the RobustFolio bridge require the owner's licensed snapshot and are aggregate-
+only; see `docs/REAL_DATA_DECISION_CHECK.md`.
 
-**Full method:** `docs/METHOD.md` · **Limitations:** `docs/LIMITATIONS.md` ·
-**Results:** `docs/RESULTS.md`
+**Method:** `docs/METHOD.md` · **Limitations:** `docs/LIMITATIONS.md` ·
+**Claims:** `docs/CLAIMS.md` · **Portfolio link:** `docs/PORTFOLIO_LINK.md` ·
+**Decision protocol:** `docs/DECISION_RELIABILITY.md`

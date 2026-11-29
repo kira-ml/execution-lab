@@ -1,9 +1,9 @@
 # Project Charter — Execution & Market-Impact Lab
 
-**Status:** **ACTIVE — owner override on 2026-11-08.**  
-**Owner:** Ken Ira Lacson Talingting  
-**Version:** 0.1.0  
-**Estimated effort when activated:** 8–10 weeks at 8–10 hours/week (80–100 hours).  
+**Status:** **ACTIVE — owner override on 2026-11-08.**
+**Owner:** Ken Ira Lacson Talingting
+**Version:** 0.2.0 (v0.1.0 charter plus the §11 decision-reliability addendum).
+**Estimated effort when activated:** 8–10 weeks at 8–10 hours/week (80–100 hours).
 **Project type:** Applied system.
 
 > **Activation note.** The project was originally parked behind the gate in
@@ -111,3 +111,56 @@ For a target portfolio and rebalance:
 | Data licensing | Synthetic demo; no vendor redistribution |
 | Metric gaming | Report cost, variance, turnover, and ranking sensitivity together |
 | False precision from a point `k` | Always report a range and a break-even |
+
+---
+
+## 11. v0.2.0 addendum — decision reliability
+
+**Status:** implemented 2026-11-29.
+
+The v0.1.0 charter asked whether a portfolio edge survives realistic costs. The
+v0.2.0 revision asks whether the **execution decision** is reliable, and whether
+the portfolio verdict survives implementation. The change is a revision of the
+problem framing, not a new project.
+
+### Revised decision
+
+Given a target trade list and a pre-declared schedule menu:
+
+1. choose a schedule under a declared credal set of cost models;
+2. report the point, minimax, minimax-regret, and dominant-set choices;
+3. certify the recommended choice at a declared regret tolerance;
+4. calibrate the risk scale on a temporal holdout;
+5. report whether the portfolio ranking survives the execution rule.
+
+### Added scope
+
+- `ambiguity.py`: credal set, loss matrix, decision rules, certification.
+- `risk_calibration.py`: realised shortfall, normal vs conformal coverage.
+- `bridge.py`: target-weight histories, trade lists, implementation margin.
+- `decision_record.py`: portable decision record.
+- `decide`, `calibrate-risk`, `audit-weights` CLI commands.
+- A local real-data calibration and a RobustFolio bridge, aggregate-only.
+
+### Revised acceptance criteria
+
+- [x] Cost model documented; assumptions and limitations explicit.
+- [x] At least four schedule families compared.
+- [x] A finite credal set and four decision rules implemented.
+- [x] Certification gate with an explicit tolerance and frontier.
+- [x] Risk calibration on a later window, with proxy/split/regime sensitivity.
+- [x] Actual RobustFolio weight paths audited; ranking and cost level separated.
+- [x] Tests, lint, one-command demo.
+- [x] Portable decision record.
+- [ ] External reviewer recorded.
+- [ ] v0.2.0 release and tag.
+
+### Revised kill criteria
+
+- If the decision layer adds no information beyond the cost table, remove it.
+- If the certification label is not implied by the rule and tolerance, withdraw it.
+- If the real-data undercoverage does not survive a second proxy or split, demote
+  the claim to a proxy-specific diagnostic.
+- If the bridge's weights are not the actual portfolio paths, relabel it a
+  synthetic interface test.
+- If the project starts claiming live execution or alpha, stop.

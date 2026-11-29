@@ -1,0 +1,21 @@
+{
+  "n_observations": 266523,
+  "n_dates": 4944,
+  "z_mean": -0.005069319117805693,
+  "z_std": 1.2524137511490343,
+  "z_skew": -0.5517350603365521,
+  "z_kurtosis": 4.257000594738245,
+  "model_coverage_90": 0.8484686609686609,
+  "model_coverage_95": 0.900200554805818,
+  "normal_coverage_90": 0.9077729044834308,
+  "conformal_coverage_90": 0.8905008247113511,
+  "normal_coverage_95": 0.9439008846903584,
+  "conformal_coverage_95": 0.9424201529464687,
+  "model_width_90_bps": 287.7507706991598,
+  "normal_width_90_bps": 353.23273173192547,
+  "conformal_width_90_bps": 330.93752981102443,
+  "width_ratio_90": 0.9368824009836629,
+  "cvar95": 2.4010254296365514,
+  "var95": 1.7624238246071424,
+  "calibration_fraction": 0.6
+}

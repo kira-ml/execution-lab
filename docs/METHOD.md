@@ -239,8 +239,10 @@ Under a normal approximation:
 95% CVaR = expected_cost + 2.0627 · timing_risk
 ```
 
-The normal approximation is a reporting convenience, not a claim about the tail.
-Real execution cost can be more skewed.
+The normal approximation is a reporting comparator, not a claim about the tail.
+On the licensed panel the raw normal interval covers 84.8% at nominal 90% (mid
+proxy), and the empirical 95% CVaR multiplier is 2.40–2.82 versus the normal
+2.06. §15 tests this; §14.2 uses the calibrated multiplier in the decision.
 
 ---
 
@@ -249,11 +251,14 @@ Real execution cost can be more skewed.
 The default objective is:
 
 ```
-objective = expected_cost_bps + λ · timing_risk_bps
+objective = expected_cost_bps + λ · q · timing_risk_bps
 ```
 
-`λ` is a preference, not a measured constant. The demo uses `λ = 0.05` as a small
-penalty and reports the frontier over:
+`λ` is a preference, not a measured constant. `q` is the risk multiplier: `1`
+for a standard-deviation penalty, `2.0627` for a normal 95% CVaR, or the
+calibrated empirical multiplier from §16. The demo uses `λ = 0.05`, `q = 1` for
+the standard-deviation audit, and the calibrated `q` for the CVaR audit. It
+reports the frontier over:
 
 ```
 λ ∈ {0, 0.01, 0.05, 0.1, 0.25, 0.5, 1.0}
@@ -262,6 +267,11 @@ penalty and reports the frontier over:
 At `λ = 0` the cheapest expected-cost schedule wins. At high `λ` immediate
 execution wins because its timing risk is zero. The switch point is an output,
 not an assumption.
+
+This is a **mean-risk score**, not an expected utility. The two terms are in the
+same units, the preference is explicit, and the frontier shows what the
+preference buys. No claim is made that `λ` is a von Neumann–Morgenstern
+coefficient.
 
 ---
 
@@ -381,7 +391,278 @@ real fills. That requires execution data and an out-of-sample calibration.
 
 ---
 
-## 14. References
+## 14. Decision under cost-model ambiguity
+
+### 14.1 Credal set
+
+The cost model is a tuple
+
+```
+θ = (k, spread multiplier, impact exponent).
+```
+
+The ambiguity set `Θ` is a finite Cartesian product of declared values. It is a
+**credal set**, not a probability distribution: no likelihood is assigned to a
+model, and no coverage statement is made over models. The endpoints are
+judgments and are reported as such.
+
+Three nested sets are used:
+
+```
+core:    k ∈ {0.25, 0.5, 1.0}, spread ∈ {0.75, 1.0, 1.5}, exponent = 0.5
+base:    k ∈ {0.1, 0.25, 0.5, 1.0, 2.0}, spread ∈ {0.5, 0.75, 1.0, 1.5, 2.0}, exponent = 0.5
+stress:  base plus exponent ∈ {0.5, 1.0}
+```
+
+The `k` range is comparable only within one exponent. The stress set is a
+collection of model families, not a continuous parameter space.
+
+### 14.2 Loss matrix
+
+For every schedule `a` and model `θ`, compute
+
+```
+L(a, θ) = expected_cost(a, θ) + λ · q · timing_risk(a, θ),
+```
+
+with the cost and risk terms from §5 and §7. The result is a matrix
+`L ∈ R^{|A| × |Θ|}`. The reference model `θ̂` is `k = 0.5`, spread multiplier
+`1`, exponent `0.5`.
+
+### 14.3 Decision rules
+
+- **Point:** `a_point = argmin_a L(a, θ̂)`.
+- **Minimax:** `a_minimax = argmin_a max_θ L(a, θ)`.
+- **Minimax regret:** with
+  `R(a, θ) = L(a, θ) − min_b L(b, θ)`,
+  `a_regret = argmin_a max_θ R(a, θ)`.
+- **Dominant set:** `D = {a : L(a, θ) = min_b L(b, θ) for all θ}` up to a
+  numerical tolerance.
+
+The recommended schedule is the first element of `D` if `D` is non-empty;
+otherwise it is `a_regret`. Ties are broken by schedule name, not by menu order,
+so a reordered menu cannot change the label.
+
+### 14.4 Certification gate
+
+The gate has two independent notions:
+
+```
+certified = (D non-empty) or (max_θ R(a_recommended, θ) ≤ τ).
+```
+
+The first is **dominance**; the second is **regret certification**. The tolerance
+`τ` is a decision parameter, not a significance level. The audit reports both
+the label and the worst-case regret, so a reader can apply a different `τ`
+without re-running the model.
+
+If the true model `θ*` is in the declared set `Θ`, then
+
+```
+R(a_recommended, θ*) ≤ max_θ R(a_recommended, θ) ≤ τ
+```
+
+whenever the regret gate passes. This is a **conditional guarantee**: it is only
+as credible as the claim that `θ* ∈ Θ`. The lab does not claim that the declared
+set contains the true model; it claims that the decision is robust over the
+declared set. That distinction is the reason the set is reported explicitly.
+
+### 14.5 State-estimation fragility
+
+The credal set covers the cost model, not the market-state estimate. The lab
+separately perturbs `σ`, `ADV`, and the spread proxy by multiplicative factors
+and re-runs the audit. The output is the share of perturbations in which the
+point and recommended schedules change, the certification rate, and the
+worst-case regret. This is a different axis of uncertainty and is not folded
+into `Θ`, because a state perturbation is not a defensible *model*; it is an
+estimation error.
+
+### 14.6 Preference sensitivity
+
+`λ` is not part of `Θ`. The audit is repeated over a pre-declared preference
+grid, and the report shows where the recommendation and certification change.
+A decision that is certified at one preference and ambiguous at another is a
+conditional decision, not a universal one.
+
+---
+
+## 15. Risk calibration
+
+### 15.1 Realised shortfall
+
+For arrival date `t`, horizon `h`, and ticker `i`, let `P_t` be the arrival
+close. The execution price is the volume-weighted average of a within-day price
+proxy over the next `h` trading days:
+
+```
+E_{t,h} = Σ_{j=1}^{h} V_{t+j} · X_{t+j} / Σ_{j=1}^{h} V_{t+j},
+```
+
+where `X` is the mid price `(H+L)/2` by default. The realised shortfall is
+
+```
+y_{t,h} = (E_{t,h} / P_t − 1) · 1e4   (bps, buy side).
+```
+
+The benchmark is ex post: it uses the volume that was realised after the arrival
+decision. It is a validation proxy, not a tradable schedule.
+
+### 15.2 Predicted risk
+
+For the daily-VWAP schedule with equal day weights, the predicted standard
+deviation is
+
+```
+ŝ_{t,h} = σ_t · 1e4 · sqrt(x' M x),
+```
+
+with `x_i = 1/h`, `t_i = i − 0.5`, and `M_ij = min(t_i, t_j)`. `σ_t` is the
+trailing 20-day return standard deviation through the arrival close.
+
+The standardised residual is
+
+```
+z_{t,h} = y_{t,h} / ŝ_{t,h}.
+```
+
+### 15.3 Chronological split
+
+Sort the distinct dates and cut at a fraction `f` (default 0.6). All tickers and
+horizons on a date go to the same side. Splitting by row would leak the same
+date into both windows.
+
+### 15.4 Intervals
+
+Let `m = median(z_cal)` and `s = sd(z_cal)`.
+
+```
+normal:     m ± z_{1−α/2} · s
+conformal:  m ± Q,   Q = the ⌈(n+1)(1−α)⌉-th smallest |z_cal − m|
+```
+
+The conformal interval has finite-sample marginal coverage under exchangeability
+of the standardised residuals. Financial time series are not exchangeable, so
+the guarantee is an approximation and the empirical coverage is measured on the
+later window. The block bootstrap resamples dates, not rows, and the report says
+that overlapping horizons remain dependent.
+
+### 15.5 Tail multiplier
+
+The decision layer uses a single risk multiplier `q`. The empirical 95% CVaR
+multiplier is
+
+```
+q = mean(z_cal | z_cal ≥ quantile_{0.95}(z_cal)).
+```
+
+For a standard normal, `q ≈ 2.06`. A larger `q` means the normal tail is too
+thin. The multiplier is computed on the calibration window and applied to the
+test window; the report also shows the multiplier by horizon and the coverage
+under different calibration fractions.
+
+### 15.6 What is and is not calibrated
+
+The calibration tests the **risk scale**, not the expected cost. The mean
+shortfall contains drift, spread, and impact; daily data cannot separate them.
+The expected-cost model remains unidentified. A calibrated `q` does not make the
+impact coefficient identified; it makes the risk price less arbitrary.
+
+---
+
+## 16. Portfolio bridge
+
+### 16.1 Input
+
+A wide `date × ticker` target-weight frame, or a long `date,ticker,weight` frame.
+Weights are non-negative and sum to one on every date. A weight within `1e-10`
+of zero is treated as numerical zero; a real short position is rejected.
+
+### 16.2 Timing
+
+The weight date is the decision date. Execution is the **next** trading day's
+close. This one-day lag makes it impossible for the execution close to have
+informed the weight. ADV, volatility, and spread are measured through the
+previous trading day.
+
+### 16.3 Gross path and trade list
+
+At each rebalance `d`:
+
+```
+PV_pre          = cash + Σ shares_i · P_i(d)
+current_i       = shares_i · P_i(d) / PV_pre
+target_shares_i = w_i · PV_pre / P_i(d)
+trade_i         = target_shares_i − shares_i
+```
+
+The first rebalance is funded from cash. The gross path holds the target shares
+between rebalances. The trade list is built once and reused across execution
+rules, so the comparison isolates the execution decision.
+
+### 16.4 Cost rules
+
+For each child order, the bridge computes:
+
+- `fixed_10bps`: `10 bps × notional`;
+- `immediate` / `vwap_5d`: the expected cost of the fixed schedule;
+- `point`: the reference-model schedule from the audit;
+- `minimax_regret`: the minimax-regret schedule;
+- `certified`: the dominant schedule if one exists, otherwise minimax regret.
+
+The primary accounting charges **expected cost** only. The risk multiplier
+affects the schedule choice, not the cash cost. A `risk_adjusted` charge is
+available as a conservative sensitivity; it is not the primary net return.
+
+`risk_multiplier` may be a scalar or a date-indexed `pandas.Series`. For a
+Series, each rebalance uses the most recent value at or before its execution date.
+An expanding calibration therefore enters the decision without using later data.
+
+### 16.5 Net path
+
+The net path compounds the gross return and deducts the cost on each rebalance:
+
+```
+net_PV_t = net_PV_{t−1} · (1 + gross_return_t) − cost_t.
+```
+
+The first point is `gross_PV_0 − cost_0`. The audit period is the weight history
+plus one typical rebalance interval after the last weight date; holding the last
+weights to the end of a much longer price panel would dilute the cost drag.
+
+### 16.6 Implementation margin
+
+For each rule, report net Sharpe, annual return, maximum drawdown, one-way
+turnover, annualised cost drag, average cost per traded notional, and the
+certification share. The **implementation margin** is the difference between the
+naive 10 bps path and the recommended path. The **decision margin** is the gap
+between the top two strategies under the same rule. The two are different:
+a ranking can be stable while the cost level is wrong by a factor of two.
+
+---
+
+## 17. Validation that could fail (v0.2.0)
+
+The v0.1.0 tests are retained. The decision layer adds:
+
+- the loss table matches `simulate_order` at the reference model;
+- minimax regret is never worse than point regret over the same set;
+- a dominant schedule is certified and all rules agree;
+- the certification tolerance creates the expected tie;
+- `spread_multiplier` is clipped before the cost is computed;
+- the risk prediction at date `t` is unchanged when future prices are perturbed;
+- conformal coverage is near nominal on Gaussian data and tighter than a
+  fat-tailed normal recalibration;
+- the bridge executes strictly after the weight date;
+- the bridge charges cost and the net path is below the gross path;
+- the decision record round-trips and rejects an invalid action/status/tier.
+
+The falsifiers for the claims are listed in
+[`DECISION_RELIABILITY.md`](DECISION_RELIABILITY.md) §7. The tests check the
+mechanics; the falsifiers check the claims.
+
+---
+
+## 18. References
 
 - Almgren, R., Thum, C., Hauptmann, E., & Li, H. (2005). Direct estimation of
   equity market impact. *Risk*, 18(7), 57–62.
@@ -389,3 +670,11 @@ real fills. That requires execution data and an out-of-sample calibration.
   from daily high and low prices. *Journal of Finance*, 67(2), 719–760.
 - Perold, A. F. (1988). The implementation shortfall: Paper versus reality.
   *Journal of Portfolio Management*, 14(3), 4–9.
+- Rockafellar, R. T., & Uryasev, S. (2000). Optimization of conditional
+  value-at-risk. *Journal of Risk*, 2(3), 21–42.
+- Savage, L. J. (1951). The theory of statistical decision. *Journal of the
+  American Statistical Association*, 46(253), 55–67.
+- Vovk, V., Gammerman, A., & Shafer, G. (2005). *Algorithmic Learning in a
+  Random World*. Springer.
+- Romano, J. P., & Wolf, M. (2005). Stepwise multiple testing as formalized data
+  snooping. *Econometrica*, 73(4), 1237–1282.
