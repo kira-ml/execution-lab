@@ -1,6 +1,6 @@
 # Execution Lab
 
-**Implementation decision reliability for portfolio execution.**
+**Implementation decision reliability for portfolio execution** · *Decision Reliability for Financial ML*
 
 [![ci](https://github.com/kira-ml/execution-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/kira-ml/execution-lab/actions/workflows/ci.yml)
 [![release](https://img.shields.io/github/v/release/kira-ml/execution-lab?label=release)](https://github.com/kira-ml/execution-lab/releases/tag/v0.2.0)
@@ -19,8 +19,8 @@ worst-case regret of the choice, whether the choice clears a pre-declared
 certification tolerance, and what happens to a portfolio ranking when the rule is
 applied to actual target weights.
 
-This is a research artifact in the **Decision Reliability for Financial ML**
-portfolio, alongside [RobustFolio](https://github.com/kira-ml/robustfolio) and
+This is a research artifact in the portfolio, alongside
+[RobustFolio](https://github.com/kira-ml/robustfolio) and
 [Epistemic DRO](https://github.com/kira-ml/epistemic-dro). It is not a live
 execution system and makes no alpha claim.
 
