@@ -34,7 +34,7 @@ not more features.
 - [x] Exact replay from stored parameters; run-hash equality is checked.
 - [x] Server smoke test: `streamlit run app.py` boots and returns HTTP 200.
 - [ ] External reviewer recorded. **Owner-owned.**
-- [ ] v0.3.0 tag/release.
+- [x] v0.3.0 tag/release.
 
 ---
 
@@ -53,12 +53,13 @@ not more features.
 
 ### 1.2 Release
 
-- [ ] Freeze the working tree.
-- [ ] Tag `v0.3.0`.
-- [ ] Publish `RELEASE_NOTES_v0.3.0.md`.
-- [ ] Add topics: `streamlit`, `postgresql`, `decision-console`.
-- [ ] Update `PROJECT_STATE.md` with the release HEAD and CI status.
-- [ ] Verify the release page and source archive.
+- [x] Freeze the working tree. **Project files frozen; `.pgdata/`, `.env`, and
+      unrelated untracked tooling excluded.**
+- [x] Tag `v0.3.0`.
+- [x] Publish `RELEASE_NOTES_v0.3.0.md`.
+- [x] Add topics: `streamlit`, `postgresql`, `decision-console`.
+- [x] Update `PROJECT_STATE.md` with the release HEAD and CI status.
+- [x] Verify the release page and source archive.
 
 ### 1.3 External review
 
@@ -115,8 +116,8 @@ remaining human task.
 - [x] 126 tests, lint, CI PostgreSQL service.
 - [x] README, product guide, release notes.
 - [ ] External reviewer recorded or documented attempt. **Owner-owned.**
-- [ ] v0.3.0 tag/release.
-- [ ] Repo frozen.
+- [x] v0.3.0 tag/release.
+- [x] Repo frozen.
 
 ---
 

@@ -7,7 +7,7 @@
 
 [Overview](#overview) · [Findings](#findings) · [Method](#method) · [Results](#results) · [Quickstart](#quickstart) · [Architecture](#architecture) · [Documentation](#documentation)
 
-**v0.3.0** · product MVP release candidate · external review pending · research artifact, no live-trading claim.
+**v0.3.0** · released 2026-11-29 · external review pending · research artifact, no live-trading claim.
 
 > **The question.** Given a target trade list and a pre-declared menu of execution
 > schedules, is the schedule choice justified across the defensible range of cost

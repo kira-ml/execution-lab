@@ -146,14 +146,18 @@ eight-gate conjunction.
 - **Verified v0.2.0 content HEAD:** `43dbe08` — `feat: decision-reliability edition (v0.2.0)`
 - **v0.2.0 tag:** `v0.2.0`
 - **v0.2.0 release:** https://github.com/kira-ml/execution-lab/releases/tag/v0.2.0
-- **CI at `43dbe08`:** green on Python 3.10, 3.11, and 3.12; lint passed; the
-  3.12 job ran the demo.
+- **Verified v0.3.0 product HEAD:** `eaccae0` — `fix: keep parent order size consistent with edited ADV`
+- **v0.3.0 tag:** `v0.3.0`
+- **v0.3.0 release:** https://github.com/kira-ml/execution-lab/releases/tag/v0.3.0
+- **CI at `eaccae0`:** green on Python 3.10, 3.11, and 3.12 with a PostgreSQL 18
+  service; lint passed; the 3.12 job ran the demo.
 - **Repository description:** implementation decision reliability for portfolio
-  execution: ambiguity-robust schedules, calibrated risk, and a RobustFolio
-  weight bridge.
+  execution: ambiguity-robust schedules, calibrated risk, a PostgreSQL system of
+  record, and a Streamlit decision console.
 - **Topics:** `execution`, `market-impact`, `transaction-costs`,
   `decision-reliability`, `ambiguity`, `certification`, `calibration`,
-  `portfolio-construction`, `quantitative-finance`, `reproducibility`.
+  `portfolio-construction`, `quantitative-finance`, `reproducibility`,
+  `postgresql`, `streamlit`, `decision-console`.
 
 The README, docs, and figures render on GitHub. The repository contains only the
 synthetic demo data; the licensed real-data snapshot is not included.
