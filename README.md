@@ -106,7 +106,7 @@ flowchart LR
     end
     subgraph Audit[Execution decision audit]
         T[Credal set Θ]
-        L[Loss matrix L a θ]
+        L[Loss matrix over a and θ]
         R[Decision rules]
         G{Certification gate}
     end
@@ -168,7 +168,7 @@ of the statement is the credibility of the set.
 The timing-risk model is tested on a later window using realised daily-VWAP
 shortfalls. Three intervals are compared:
 
-- the **raw normal** claim (`q = 1.645` at 90%);
+- the **raw normal** claim (`1.645` at 90%);
 - a **recalibrated normal** with location and scale estimated on the calibration
   window;
 - a **split-conformal** band on the absolute centred residual.
@@ -270,9 +270,10 @@ redistributed.
 
 Two findings matter:
 
-1. **The naive 10 bps assumption is not conservative.** It understates the cost
-   drag by about **2.1–2.3×** for the turnover-heavy B3 and M2 books and by
-   **2.6×** for B1. Net Sharpe falls by 0.023–0.027 for B3/M2 and by 0.006 for B1.
+1. **The naive 10 bps assumption is not conservative in this bridge sample.** It
+   understates the cost drag by about **2.1–2.3×** for the turnover-heavy B3 and
+   M2 books and by **2.6×** for B1. Net Sharpe falls by 0.023–0.027 for B3/M2 and
+   by 0.006 for B1.
 2. **The portfolio ranking survives the execution rule in this bridge sample.**
    B1 < B3 < M2 under every rule tested, including immediate and VWAP. The
    schedule decision is not the binding constraint for the ranking in this sample;
