@@ -467,12 +467,6 @@ def render_order(db: Database) -> None:
             step=0.5,
             key=f"order_pct_{dataset_id}_{ticker}_{resolved.date()}",
         )
-        shares = participation / 100.0 * float(state.adv_shares[ticker])
-        st.metric(
-            "Parent order",
-            f"{shares:,.0f} shares",
-            help=f"≈ ${shares * float(state.price[ticker]):,.0f} notional",
-        )
 
         with st.expander("Market state (auto-filled, editable)"):
             price = st.number_input(
@@ -503,6 +497,13 @@ def render_order(db: Database) -> None:
                 format="%.2f",
                 key=f"order_spread_{dataset_id}_{ticker}_{resolved.date()}",
             )
+
+        shares = participation / 100.0 * float(adv)
+        st.metric(
+            "Parent order",
+            f"{shares:,.0f} shares",
+            help=f"≈ ${shares * float(price):,.0f} notional",
+        )
 
     with right:
         st.subheader("Decision policy")
