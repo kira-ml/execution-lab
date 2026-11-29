@@ -72,11 +72,11 @@ it. The unit of analysis is the decision, not the cost estimate.
 Three results define the project. Each is conditional on the declared model set,
 the data tier, and the stated tolerance.
 
-| Finding | Evidence | Why it matters |
-|---|---|---|
-| **The point-optimal schedule is not certified at a tight tolerance.** | 10%-of-ADV VNQ on the synthetic panel: `vwap_5d` is point-optimal and minimax-regret, but **AMBIGUOUS at 1 bp**, with **8.07 bps** worst-case regret over 25 models. | A point-optimal schedule can be a near-tie at the model boundary. The label makes the ambiguity visible instead of hiding it in a point estimate. |
-| **The raw normal risk price undercovers on real data.** | 18-ETF licensed panel: nominal 90% coverage is **84.8%** (mid), **83.4%** (typical), **79.7%** (close). The empirical 95% CVaR multiplier is **2.40–2.82**, against the normal 2.06. | The schedule decision uses the risk term. If the multiplier is assumed normal, the decision inherits a false risk price. |
-| **The cost level is the binding error, not the ranking, in this bridge sample.** | Actual RobustFolio B1/B3/M2 weights, 168 rebalances: the ranking B1 < B3 < M2 is stable under every rule, while the naive 10 bps assumption understates B3/M2 cost drag by **2.1–2.3×** and B1 by **2.6×**. | A portfolio verdict can be directionally right and off by a factor of two in magnitude. The bridge makes the implementation margin explicit. |
+| Finding | Tier | Evidence | Why it matters |
+|---|---|---|---|
+| **The point-optimal schedule is not certified at a tight tolerance.** | Demonstration | 10%-of-ADV VNQ on the synthetic panel: `vwap_5d` is point-optimal and minimax-regret, but **AMBIGUOUS at 1 bp**, with **8.07 bps** worst-case regret over 25 models. | A point-optimal schedule can be a near-tie at the model boundary. The label makes the ambiguity visible instead of hiding it in a point estimate. |
+| **The raw normal risk price undercovers on real data.** | Local validation | 18-ETF licensed panel: nominal 90% coverage is **84.8%** (mid), **83.4%** (typical), **79.7%** (close). The empirical 95% CVaR multiplier is **2.40–2.82**, against the normal 2.06. | The schedule decision uses the risk term. If the multiplier is assumed normal, the decision inherits a false risk price. |
+| **The cost level is the binding error, not the ranking, in this bridge sample.** | Bridge | Actual RobustFolio B1/B3/M2 weights, 168 rebalances: the ranking B1 < B3 < M2 is stable under every rule, while the naive 10 bps assumption understates B3/M2 cost drag by **2.1–2.3×** and B1 by **2.6×**. | A portfolio verdict can be directionally right and off by a factor of two in magnitude. The bridge makes the implementation margin explicit. |
 
 ### Research contribution
 
@@ -208,7 +208,9 @@ Decision protocol: [`docs/DECISION_RELIABILITY.md`](docs/DECISION_RELIABILITY.md
 The point-optimal schedule is not stable across order size: **immediate** at
 1%–5% of ADV, **vwap_5d** at 10%–20%, and **pov_5pct** at 30%. The
 minimax-regret choice moves from **vwap_3d** to **vwap_5d**. Every size is
-ambiguous at a 1 bp tolerance.
+ambiguous at a 1 bp tolerance. The tolerance is a decision parameter: the same
+base recommendation certifies at 10 bp. The label is a function of the declared
+tolerance, not a property of the asset.
 
 ![Where the optimal schedule changes](docs/figures/fig_decision_map.png)
 
