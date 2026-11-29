@@ -1,10 +1,9 @@
 # Project State — Execution Lab
 
-**Version:** 0.2.0 — decision-reliability edition
+**Version:** 0.3.0 — decision-reliability product edition
 **Date:** 2026-11-29
-**Status:** built, tested, documented, and publicly released at v0.1.0; v0.2.0
-adds the decision layer, risk calibration, and the RobustFolio bridge. External
-review is still pending.
+**Status:** v0.2.0 released; v0.3.0 adds the PostgreSQL system of record and the
+Streamlit decision console. External review is still pending.
 
 ---
 
@@ -26,13 +25,24 @@ reliable:
 The original cost tables, schedule comparisons, ranking sensitivity, `k`
 break-evens, and capacity stress are preserved.
 
+### v0.3.0 product layer
+
+- `db.py` and `sql/schema.sql`: PostgreSQL system of record for datasets,
+  weight histories, runs, the normalized loss matrix, and bridge records.
+- `service.py`: audit → decision record → run hash → persistence → replay.
+- `app.py`: a Streamlit console for Data, Order Decision, Portfolio Audit, Run
+  History, and Method.
+- `scripts/setup_local_postgres.py` and `scripts/init_db.py`: reproducible local
+  setup and demo seeding.
+- A literal replay check: rerun from stored parameters and compare the run hash.
+
 ---
 
 ## 2. Verified
 
 These are facts from commands that were actually run.
 
-- `python -m pytest` passes **119 tests**.
+- `python -m pytest` passes **126 tests**.
 - `execution-lab demo` completes and writes the v0.2.0 report, decision tables,
   risk-calibration tables, bridge tables, figures, decision record, and manifest.
 - The checked-in synthetic panel is `data/demo/etf_daily.csv`, 1,825 rows × 6
@@ -50,6 +60,11 @@ These are facts from commands that were actually run.
 - The bridge executes strictly after the weight date; the net path is below the
   gross path.
 - The decision record round-trips and rejects invalid actions/status/tiers.
+- PostgreSQL schema initializes; a synthetic panel round-trips to the same content
+  hash; order and portfolio runs persist with normalized losses/bridge records;
+  replay reproduces the run hash exactly.
+- `streamlit run app.py` boots and returns HTTP 200; AppTest navigation covers the
+  Data, Order Decision, Portfolio Audit, Run History, and Method workspaces.
 - `python -m ruff check .` passes with the conservative rule set.
 - The local real-data calibration on the licensed 18-ETF snapshot:
   - raw normal 90% coverage **84.8%** (mid), **83.4%** (typical), **79.7%**
@@ -145,7 +160,7 @@ synthetic demo data; the licensed real-data snapshot is not included.
 
 ---
 
-## 7. Definition of done for v0.2.0
+## 7. Definition of done for v0.3.0
 
 - [x] Core decision documented.
 - [x] Credal set and decision rules implemented and tested.
@@ -153,11 +168,14 @@ synthetic demo data; the licensed real-data snapshot is not included.
 - [x] Risk calibration implemented and tested.
 - [x] Bridge to actual RobustFolio weights implemented and run.
 - [x] Decision record emitted.
+- [x] PostgreSQL schema and repository.
+- [x] Streamlit console: Data, Order Decision, Portfolio Audit, Run History, Method.
+- [x] Exact replay from stored parameters.
+- [x] Product tests and CI PostgreSQL service.
 - [x] Tests pass; lint passes.
 - [x] One-command demo works from synthetic data.
 - [x] Limitations, claims, and data-licensing constraints stated.
 - [ ] One external reviewer recorded, or a documented attempt. **Owner-owned.**
-- [x] v0.2.0 release and tag.
+- [ ] v0.3.0 release and tag.
 - [ ] Second-snapshot bridge (strongly desirable, not blocking).
-- [x] Frozen; no endless polishing. **v0.2.0 frozen on 2026-11-29; only external
-  review remains.**
+- [ ] Frozen; no endless polishing.

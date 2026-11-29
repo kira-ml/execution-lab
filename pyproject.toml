@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "execution-lab"
-version = "0.2.0"
-description = "Implementation decision reliability for portfolio execution: ambiguity-robust schedules, calibrated risk, and a weight-path bridge"
+version = "0.3.0"
+description = "Implementation decision reliability for portfolio execution: ambiguity-robust schedules, calibrated risk, a weight-path bridge, and a PostgreSQL/Streamlit decision console"
 requires-python = ">=3.10"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -44,6 +44,12 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.5"]
+db = ["sqlalchemy>=2.0,<3", "psycopg[binary]>=3.1,<4"]
+app = [
+    "streamlit>=1.36,<2",
+    "sqlalchemy>=2.0,<3",
+    "psycopg[binary]>=3.1,<4",
+]
 
 [project.scripts]
 execution-lab = "execution_lab.cli:main"
@@ -54,11 +60,17 @@ Repository = "https://github.com/kira-ml/execution-lab"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+execution_lab = ["sql/*.sql"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
 filterwarnings = [
     "error::FutureWarning",
+]
+markers = [
+    "integration: requires a PostgreSQL database (set EXECUTION_LAB_TEST_DATABASE_URL)",
 ]
 
 [tool.ruff]

@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.3.0 — 2026-11-29
+
+Product MVP: PostgreSQL system of record and Streamlit decision console.
+
+### Added
+
+- `db.py`: explicit PostgreSQL repository with schema initialization, dataset and
+  weight-history ingestion, immutable content hashes, normalized decision-loss
+  tables, run history, and bridge records.
+- `sql/schema.sql`: tables, foreign keys, check constraints, indexes, and
+  `run_overview` / `run_regret` views.
+- `service.py`: order and portfolio audit orchestration, decision-record
+  construction, run hashing, persistence, and exact replay.
+- `app.py`: Streamlit console with Data, Order Decision, Portfolio Audit, Run
+  History, and Method workspaces.
+- `scripts/setup_local_postgres.py`: project-local PostgreSQL cluster from the
+  installed binaries.
+- `scripts/init_db.py`: schema and demo seeding.
+- PostgreSQL and Streamlit integration tests; 126 tests total.
+- `docs/PRODUCT.md`: product architecture, schema, workflows, setup, and
+  reproducibility contract.
+- CI PostgreSQL 18 service; app extras installed.
+
+### Changed
+
+- Version bumped to 0.3.0.
+- The README now leads with the console screenshot and a product quickstart.
+- The app uses the calibrated risk price explicitly; it does not silently fall
+  back to memory when PostgreSQL is unavailable.
+
+### Known limitations
+
+- Single-user local MVP; no authentication or multi-tenancy.
+- No live trading or fill data.
+- The credal set remains a judgment, not a confidence set.
+- The bridge remains one licensed snapshot, not a portfolio-gate replication.
+
+---
+
 ## 0.2.0 — 2026-11-29
 
 Decision-reliability edition. The cost decomposition is retained; the primary

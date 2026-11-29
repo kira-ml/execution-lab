@@ -3,11 +3,11 @@
 **Implementation decision reliability for portfolio execution** · *Decision Reliability for Financial ML*
 
 [![ci](https://github.com/kira-ml/execution-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/kira-ml/execution-lab/actions/workflows/ci.yml)
-[![release](https://img.shields.io/github/v/release/kira-ml/execution-lab?label=release)](https://github.com/kira-ml/execution-lab/releases/tag/v0.2.0)
+[![release](https://img.shields.io/github/v/release/kira-ml/execution-lab?label=release)](https://github.com/kira-ml/execution-lab/releases/latest)
 
 [Overview](#overview) · [Findings](#findings) · [Method](#method) · [Results](#results) · [Quickstart](#quickstart) · [Architecture](#architecture) · [Documentation](#documentation)
 
-**v0.2.0** · released 2026-11-29 · external review pending · research artifact, no live-trading claim.
+**v0.3.0** · product MVP release candidate · external review pending · research artifact, no live-trading claim.
 
 > **The question.** Given a target trade list and a pre-declared menu of execution
 > schedules, is the schedule choice justified across the defensible range of cost
@@ -43,7 +43,7 @@ it. The unit of analysis is the decision, not the cost estimate.
 | **Specialization** | Decision Reliability for Financial ML |
 | **Core method** | Credal set + calibrated risk → loss matrix → minimax regret → certification gate → portfolio bridge |
 | **Evidence** | Synthetic demo · 18-ETF local calibration · actual RobustFolio B1/B3/M2 bridge |
-| **Engineering** | 119 tests · Python 3.10–3.12 · CI · portable decision record |
+| **Engineering** | 126 tests · Python 3.10–3.12 · CI · PostgreSQL + Streamlit console · portable decision record |
 | **Boundary** | Research artifact; no live trading, no alpha claim, no order-book claim |
 
 ### What it demonstrates
@@ -372,6 +372,37 @@ execution-lab audit-weights --panel data/demo/etf_daily.csv \
   --rules fixed_10bps,point,minimax_regret,certified
 ```
 
+### Decision console (PostgreSQL + Streamlit)
+
+The product layer is a local web console. PostgreSQL is the system of record for
+datasets, runs, the normalized loss matrix, and bridge records.
+
+![Execution Lab decision console](docs/figures/console_overview.png)
+
+```bash
+pip install -e ".[app]"
+
+# Option A: use the project-local PostgreSQL cluster
+python scripts/setup_local_postgres.py
+python scripts/init_db.py
+streamlit run app.py
+
+# Option B: use the existing PostgreSQL server
+# export EXECUTION_LAB_DATABASE_URL=postgresql+psycopg://user:password@127.0.0.1:5433/execution_lab
+```
+
+| Workspace | What a user does |
+|---|---|
+| **Data** | Load the synthetic demo or upload a panel/weight history; validate and store it |
+| **Order Decision** | Auto-fill a market state, choose the credal set and risk price, audit the schedule, save the run |
+| **Portfolio Audit** | Price a target-weight history under fixed, point, minimax-regret, and certified rules |
+| **Run History** | Inspect the persisted loss matrix and bridge records; replay an order decision and verify its run hash |
+| **Method** | Read the evidence tiers and limitations inside the app |
+
+The app does not silently fall back to memory when PostgreSQL is unavailable; it
+shows the setup commands. See [`docs/PRODUCT.md`](docs/PRODUCT.md) for the
+architecture, schema, workflows, and the reproducibility contract.
+
 ---
 
 ## Architecture
@@ -406,6 +437,8 @@ flowchart TD
 <summary>Full repository layout</summary>
 
 ```text
+app.py                           Streamlit decision console
+.streamlit/config.toml           console theme
 data/demo/etf_daily.csv          synthetic demo panel (checked in)
 examples/weight_history.csv      three-rebalance weight history for the bridge
 src/execution_lab/
@@ -417,14 +450,17 @@ src/execution_lab/
   risk_calibration.py            realised shortfall and conformal coverage
   bridge.py                      target weights -> trades -> implementation audit
   decision_record.py             portable decision record
+  db.py                          PostgreSQL repository and transactions
+  service.py                     audit -> decision record -> persisted run
+  sql/schema.sql                 tables, constraints, indexes, views
   portfolio.py                   weights, backtest, cost models, ranking
   calibration.py                 implied k and break-even analysis
   report.py                      tables, figures, Markdown
   demo.py                        one-command experiment
   cli.py                         command line
-scripts/                         data generation and local real-data runners
-tests/                           unit, integration, and leakage tests
-docs/                            method, limitations, decisions, claims, links
+scripts/                         data, database, and local real-data runners
+tests/                           unit, integration, PostgreSQL, and app tests
+docs/                            method, limitations, decisions, claims, product
 paper/                           two-page brief
 ```
 
@@ -450,15 +486,17 @@ See [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md).
 ## Tests and CI
 
 ```bash
-python -m pytest        # 119 tests
+python -m pytest        # 126 tests
 python -m ruff check .  # lint
 ```
 
 The suite covers data validation, point-in-time state, impact monotonicity,
 schedule accounting, cost additivity, timing-risk limits, portfolio accounting,
 cost-model equivalence, calibration, the ambiguity decision rules, certification
-logic, conformal coverage, the weight bridge, and an end-to-end demo. GitHub
-Actions runs the suite and the demo on Python 3.10–3.12.
+logic, conformal coverage, the weight bridge, PostgreSQL dataset/run persistence,
+exact replay, a Streamlit navigation smoke test, and an end-to-end demo. GitHub
+Actions runs the suite and the demo on Python 3.10–3.12 with a PostgreSQL 18
+service.
 
 ---
 
@@ -485,6 +523,7 @@ own sake, and a trading platform.
 | Document | What it answers |
 |---|---|
 | [`docs/DECISION_RELIABILITY.md`](docs/DECISION_RELIABILITY.md) | The shared decision protocol and the five questions |
+| [`docs/PRODUCT.md`](docs/PRODUCT.md) | The PostgreSQL/Streamlit product, schema, workflows, and setup |
 | [`docs/PORTFOLIO_LINK.md`](docs/PORTFOLIO_LINK.md) | How RobustFolio, Execution Lab, and Epistemic DRO divide the problem |
 | [`docs/METHOD.md`](docs/METHOD.md) | Equations, point-in-time rules, calibration, bridge |
 | [`docs/CLAIMS.md`](docs/CLAIMS.md) | Claim/evidence/limitation card with evidence tiers |

@@ -1,24 +1,25 @@
 # TODO — Execution Lab
 
-**Version:** 0.2.0 — decision-reliability edition
-**Status:** built, tested, documented; external review and release pending.
-**Current binding constraint:** external credibility and final freeze, not more
-features.
+**Version:** 0.3.0 — decision-reliability product edition
+**Status:** PostgreSQL + Streamlit MVP built and tested; release and external
+review pending.
+**Current binding constraint:** external credibility and a clean v0.3.0 release,
+not more features.
 
-> **Handoff rule:** do not add a UI, a broker, a learned slippage model, or a new
-> data source. Finish the evidence and the release, then freeze. The portfolio
-> already has enough surface area.
+> **Handoff rule:** do not add another interface, a broker, a learned slippage
+> model, a new data source, or a production auth system for this MVP. Finish the
+> release and the external review, then freeze.
 
 ---
 
 ## 0. Current state (verified)
 
 - [x] Public repo: https://github.com/kira-ml/execution-lab
-- [x] v0.1.0 tag/release exists.
-- [x] 119 tests collected; full suite green after the v0.2.0 changes.
+- [x] v0.1.0 and v0.2.0 tags/releases exist.
+- [x] **126 tests** collected; full suite green with PostgreSQL integration.
 - [x] `ruff check .` passes.
-- [x] Synthetic demo runs and writes the decision, calibration, bridge, and
-      decision-record artifacts.
+- [x] Synthetic demo writes the decision, calibration, bridge, and decision-record
+      artifacts.
 - [x] Decision layer: credal set, loss matrix, point/minimax/minimax-regret/
       dominant rules, certification, tolerance/preference frontiers.
 - [x] Risk calibration: real-data raw normal 90% coverage 84.8%; empirical CVaR
@@ -26,155 +27,102 @@ features.
 - [x] RobustFolio bridge: actual B1/B3/M2 weights; ranking stable; naive 10 bps
       understates B3/M2 cost drag by about 2.1–2.3×.
 - [x] Portable decision record.
-- [ ] External reviewer recorded.
-- [ ] v0.2.0 tag/release.
-- [ ] Second-snapshot bridge (desirable, not blocking).
+- [x] PostgreSQL schema: datasets, prices, weights, runs, normalized losses,
+      bridge records, views.
+- [x] Streamlit console: Data, Order Decision, Portfolio Audit, Run History,
+      Method.
+- [x] Exact replay from stored parameters; run-hash equality is checked.
+- [x] Server smoke test: `streamlit run app.py` boots and returns HTTP 200.
+- [ ] External reviewer recorded. **Owner-owned.**
+- [ ] v0.3.0 tag/release.
 
 ---
 
-## 1. P0 — finish the evidence and the release
+## 1. P0 — v0.3.0 release
 
 ### 1.1 Final verification
 
-- [x] Run `python -m pytest` on the full suite. **119 tests pass.**
-- [x] Run `python -m ruff check .`. **Passes.**
-- [x] Run `execution-lab demo --out results/demo` and inspect the report.
-- [x] Confirm the manifest hash, decision record, risk summary, and bridge tables.
-- [x] Confirm no raw vendor data or weight CSV is in the release.
-- [x] Confirm the README numbers match the report and the real-data docs.
+- [x] Run `python -m pytest` with `EXECUTION_LAB_TEST_DATABASE_URL`.
+- [x] Run `python -m ruff check .`.
+- [x] Boot `streamlit run app.py` and verify HTTP 200.
+- [x] Verify dataset round-trip content hash.
+- [x] Verify order and portfolio runs persist.
+- [x] Verify replay matches the run hash.
+- [ ] Confirm no `.pgdata/`, `.env`, or secrets are tracked.
+- [ ] Confirm the README screenshot and quickstart match the app.
 
-**Acceptance:** a clean clone can run the synthetic demo; the local real-data
-checks are reproducible from the archived snapshot with the documented scripts.
+### 1.2 Release
 
-### 1.2 External review
+- [ ] Freeze the working tree.
+- [ ] Tag `v0.3.0`.
+- [ ] Publish `RELEASE_NOTES_v0.3.0.md`.
+- [ ] Add topics: `streamlit`, `postgresql`, `decision-console`.
+- [ ] Update `PROJECT_STATE.md` with the release HEAD and CI status.
+- [ ] Verify the release page and source archive.
 
-**Owner-owned.** The release is complete; sending and recording the review is the
+### 1.3 External review
+
+**Owner-owned.** The release can ship before the review; the reviewer is the
 remaining human task.
 
 - [ ] Send one request to an execution/microstructure/model-risk reviewer.
-- [ ] Ask the specific questions:
-  - Is the credal set defensible, or is it too wide/narrow?
-  - Is minimax regret the right default rule for this decision?
-  - Is the certification tolerance meaningful to a desk or risk committee?
-  - Is the daily-VWAP proxy calibration credible?
-  - Does the bridge's cost-level finding match practice?
+- [ ] Ask: is the credal set defensible; is minimax regret the right default; is
+      the certification tolerance meaningful; is the daily-VWAP proxy credible;
+      does the cost-level finding match practice?
 - [ ] Record reviewer, scope, strongest objection, and action.
-- [ ] If no response after two follow-ups, record the attempt and freeze with
-      "external review requested; none recorded."
-
-**Acceptance:** one external objection recorded, or a documented attempt.
-
-### 1.3 Release v0.2.0
-
-- [x] Freeze the working tree. **Project files frozen; unrelated untracked
-      tooling (`.serena/`) and a pre-existing thumbnail are excluded.**
-- [x] Tag `v0.2.0`.
-- [x] Publish release notes with the decision, calibration, and bridge results,
-      the evidence tiers, and the known limitations.
-- [x] Add the new topics: `decision-reliability`, `ambiguity`, `certification`,
-      `calibration`.
-- [x] Verify the release page and source archive. **No binary assets are
-      required; GitHub generates the source archive.**
-- [x] Update `PROJECT_STATE.md` with the release HEAD.
 
 ---
 
-## 2. P1 — strengthen the evidence (only if it changes a decision)
+## 2. P1 — post-release robustness
 
-### 2.1 Second-snapshot bridge
-
-- [ ] Export a second RobustFolio snapshot or period.
-- [ ] Re-run the bridge.
-- [ ] Report whether the ranking stability and the 2× cost-level error survive.
-
-**Why:** the bridge is currently one snapshot. A second snapshot would turn the
-ranking-stability claim from a sample statement into a robustness check. If it
-fails, the claim is demoted.
-
-### 2.2 Real-data proxy sensitivity
-
-- [x] Finish the mid/typical/close calibration on the 18-ETF panel.
-- [x] The undercoverage survives all three proxies; retain C5/C6.
-- [x] Add the proxy table to `REAL_DATA_DECISION_CHECK.md`.
-
-### 2.3 Shared decision-record adoption
-
-- [ ] Ask RobustFolio and Epistemic DRO to emit the schema fields.
-- [ ] Add one portfolio-page parser.
-- [ ] Do not force the schema if it distorts their gates.
-
-### 2.4 Quoted spreads
-
-- [ ] If a legally usable quoted-spread series becomes available, replace the
-      Corwin-Schultz proxy in the real-data calibration.
-- [ ] Re-run the coverage and bridge tables.
-- [ ] Do not tune the proxy to preserve a conclusion.
+- [ ] Second-snapshot bridge: export another RobustFolio snapshot/period and
+      re-run; report whether ranking stability and the 2× cost-level error survive.
+- [ ] PostgreSQL migrations instead of idempotent schema recreation before any
+      multi-user deployment.
+- [ ] Authentication, TLS, and per-user workspaces only if the app is published.
+- [ ] Quoted-spread series, if legally available, to replace the Corwin-Schultz
+      proxy in the real-data calibration.
+- [ ] Shared decision-record adoption by RobustFolio and Epistemic DRO.
 
 ---
 
-## 3. P2 — optional, only if it changes a decision
+## 3. P2 — optional
 
-- [ ] A rolling-origin calibration in addition to the single split.
-- [ ] A block-bootstrap confidence interval for the bridge ranking.
+- [ ] Rolling-origin calibration in addition to the single split.
+- [ ] Block-bootstrap interval for the bridge ranking.
 - [ ] A second risk-aversion grid for the bridge.
-- [ ] Do not add a UI, broker, order router, RL, deep learning, or LLM.
+- [ ] Do not add a broker, router, RL, deep learning, or LLM for its own sake.
 
 ---
 
 ## 4. Stop rules
 
-- [x] No new features until the P0 release is done.
-- [x] No new project until this repo is frozen.
-- [x] No raw vendor data, weight CSVs, or derived position files in the repo.
-- [x] No order-book realism claim without order-book data.
+- [x] No new features until the v0.3.0 release is done.
+- [x] No raw vendor data, weight CSVs, `.pgdata/`, or secrets in the repo.
 - [x] No live-trading or alpha claim.
-- [x] The calibration undercoverage survives mid/typical/close; no proxy tuning.
-- [ ] If the bridge ranking flips on a second snapshot, report that; do not
-      choose the snapshot that preserves the story. **No second snapshot yet.**
-- [x] If a task exceeds its estimate by 50%, stop and reassess.
+- [x] No order-book realism claim without order-book data.
+- [ ] If the bridge ranking flips on a second snapshot, report it; do not choose
+      the snapshot that preserves the story.
+- [ ] If a task exceeds its estimate by 50%, stop and reassess.
 
 ---
 
-## 5. Definition of done for v0.2.0
+## 5. Definition of done for v0.3.0
 
-- [x] Decision layer implemented and tested.
-- [x] Risk calibration implemented and tested.
-- [x] Bridge to actual RobustFolio weights implemented and run.
-- [x] Decision record emitted.
-- [x] Tests, lint, demo green.
-- [x] README and claims match the evidence.
-- [x] Limitations and non-claims stated.
+- [x] PostgreSQL system of record.
+- [x] Streamlit console with five workspaces.
+- [x] Exact replay.
+- [x] 126 tests, lint, CI PostgreSQL service.
+- [x] README, product guide, release notes.
 - [ ] External reviewer recorded or documented attempt. **Owner-owned.**
-- [x] v0.2.0 tag/release.
-- [x] Repo frozen.
+- [ ] v0.3.0 tag/release.
+- [ ] Repo frozen.
 
 ---
 
-## 6. Open questions
+## 6. Historical note
 
-- Is minimax regret the right default for a desk, or would a CVaR-of-regret rule
-  be more natural?
-- What certification tolerance would a risk committee actually use?
-- Does the cost-level error survive a second snapshot and a quoted-spread series?
-- Is the daily-VWAP proxy informative enough for a risk-scale calibration, or
-  does it need intraday data?
-- Which project should own the shared decision-record schema long term?
-
----
-
-## 7. Evidence standard
-
-- **Verified:** command/test/repo evidence exists.
-- **Assumed:** modelling choice or proxy.
-- **Proposed:** next step not yet executed.
-
-Do not blur these categories in the README, release notes, or reviewer response.
-
----
-
-## 8. Historical note
-
-The v0.1.0 TODO said the code was frozen and the only remaining item was external
-review. v0.2.0 reopened the methodology because the v0.1.0 output was a cost
-sensitivity, not a decision. The code freeze is reinstated only after the v0.2.0
-release.
+v0.2.0 was the research decision layer; it is preserved in the tag and in
+`docs/RESULTS.md`. v0.3.0 is the product MVP: the same engine, a PostgreSQL system
+of record, and a usable console. The v0.2.0 research claims and limitations remain
+unchanged.

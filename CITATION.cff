@@ -3,19 +3,22 @@ message: "If you use this software, please cite it using the metadata below."
 type: software
 title: "execution-lab: implementation decision reliability for portfolio execution"
 abstract: >-
-  A reproducible laboratory for the execution decision. It treats the
-  unidentified cost parameters as a finite credal set, reports point, minimax,
+  A reproducible decision-reliability platform for portfolio execution. It treats
+  the unidentified cost parameters as a finite credal set, reports point, minimax,
   minimax-regret, and dominant schedule choices, and certifies the recommended
   choice at a declared regret tolerance. It calibrates the timing-risk model on a
-  temporal holdout, compares normal and conformal shortfall intervals, and
-  bridges to actual RobustFolio target-weight paths to measure the implementation
-  margin. The public demo uses a synthetic ETF panel; the local checks use a
-  licensed snapshot and publish aggregate results only. The project is a research
-  artifact, not a live execution simulator, and it makes no tradable-alpha claim.
+  temporal holdout, compares normal and conformal shortfall intervals, and bridges
+  to actual RobustFolio target-weight paths to measure the implementation margin.
+  A PostgreSQL system of record and a Streamlit console make dataset ingestion,
+  order audits, portfolio audits, run history, and exact replay usable without
+  running scripts manually. The public demo uses a synthetic ETF panel; the local
+  checks use a licensed snapshot and publish aggregate results only. The project is
+  a research artifact, not a live execution simulator, and it makes no
+  tradable-alpha claim.
 authors:
   - family-names: "Talingting"
     given-names: "Ken Ira Lacson"
-version: "0.2.0"
+version: "0.3.0"
 date-released: "2026-11-29"
 license: MIT
 repository-code: "https://github.com/kira-ml/execution-lab"
