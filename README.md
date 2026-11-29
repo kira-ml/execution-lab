@@ -21,7 +21,8 @@ applied to actual target weights.
 
 This is a research artifact in the **Decision Reliability for Financial ML**
 portfolio, alongside [RobustFolio](https://github.com/kira-ml/robustfolio) and
-Epistemic DRO. It is not a live execution system and makes no alpha claim.
+[Epistemic DRO](https://github.com/kira-ml/epistemic-dro). It is not a live
+execution system and makes no alpha claim.
 
 ---
 
@@ -507,7 +508,7 @@ own sake, and a trading platform.
 See [`CITATION.cff`](CITATION.cff) for the full metadata.
 
 **Related projects:** [RobustFolio](https://github.com/kira-ml/robustfolio) ·
-Epistemic DRO (portfolio uncertainty and gate reliability).
+[Epistemic DRO](https://github.com/kira-ml/epistemic-dro).
 
 ---
 
