@@ -41,7 +41,7 @@ it. The unit of analysis is the decision, not the cost estimate.
 |---|---|
 | **Decision** | Which execution schedule, and does the portfolio verdict survive implementation? |
 | **Specialization** | Decision Reliability for Financial ML |
-| **Core method** | Credal set → loss matrix → minimax regret → certification gate → calibrated risk → portfolio bridge |
+| **Core method** | Credal set + calibrated risk → loss matrix → minimax regret → certification gate → portfolio bridge |
 | **Evidence** | Synthetic demo · 18-ETF local calibration · actual RobustFolio B1/B3/M2 bridge |
 | **Engineering** | 119 tests · Python 3.10–3.12 · CI · portable decision record |
 | **Boundary** | Research artifact; no live trading, no alpha claim, no order-book claim |
